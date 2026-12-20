@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <!-- ZERO NIGHT · Z3 — a painted film as one HyperFrames composition. Baked paint layers on a parallax camera, the cast
+         drawn by a 2.5D rig every frame, a pixel-art memory on a canvas. GSAP's root timeline is the clock. -->
+    <script src="assets/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: Cinzel; src: url(assets/Cinzel.ttf); }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+      #root { width: 100%; height: 100%; position: relative; }
+      svg, canvas { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+      #px { image-rendering: pixelated; display: none; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="92" data-width="1080" data-height="1920">
+      <div id="film" class="clip" data-start="0" data-duration="92" data-track-index="0" data-layout-allow-overflow>
+        <svg id="stage" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"><!--DEFS--><defs id="dyndefs"></defs><rect width="1080" height="1920" fill="#000"/><g id="world"><!--LAYERS--></g></svg>
+        <canvas id="px" width="135" height="240"></canvas>
+        <svg id="over" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </div>
+    <script src="assets/z3.js"></script>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const render = __stage.makeStage(), END = __stage.END;
+      const tl = gsap.timeline({ paused: true });
+      // seek() suppresses callbacks, so the frame is drawn from a setter GSAP writes
+      const clock = { _t: 0, get t() { return this._t; }, set t(v) { this._t = v; render(v); } };
+      tl.fromTo(clock, { t: 0 }, { t: END, duration: END, ease: 'none' }, 0);
+      window.__timelines['main'] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,252 @@
+{
+ "fps": 30,
+ "width": 1080,
+ "height": 1920,
+ "duration": 120,
+ "chapters": [
+  {
+   "name": "hook",
+   "start": 0.0,
+   "duration": 7.041,
+   "voStart": 0.3,
+   "cues": [
+    {
+     "text": "Don't look at the last photo on his camera.",
+     "start": 0.3,
+     "end": 3.43
+    },
+    {
+     "text": "Not yet.",
+     "start": 3.98,
+     "end": 5.36
+    }
+   ]
+  },
+  {
+   "name": "lost",
+   "start": 7.041,
+   "duration": 12.151,
+   "voStart": 7.341,
+   "cues": [
+    {
+     "text": "Arjun got lost in the Western Ghats at sunset.",
+     "start": 7.341,
+     "end": 11.156
+    },
+    {
+     "text": "His phone died.",
+     "start": 11.706,
+     "end": 13.496
+    },
+    {
+     "text": "Then the jungle went silent.",
+     "start": 14.046,
+     "end": 16.665
+    }
+   ]
+  },
+  {
+   "name": "appears",
+   "start": 19.192,
+   "duration": 16.33,
+   "voStart": 19.492,
+   "cues": [
+    {
+     "text": "Then, humming.",
+     "start": 19.492,
+     "end": 21.095
+    },
+    {
+     "text": "Soft.",
+     "start": 21.646,
+     "end": 22.705
+    },
+    {
+     "text": "Sweet.",
+     "start": 23.255,
+     "end": 24.267
+    },
+    {
+     "text": "Getting closer.",
+     "start": 24.817,
+     "end": 26.519
+    },
+    {
+     "text": "Footprints in the mud.",
+     "start": 27.069,
+     "end": 29.219
+    },
+    {
+     "text": "Every toe pointed backwards.",
+     "start": 29.769,
+     "end": 32.345
+    }
+   ]
+  },
+  {
+   "name": "chase",
+   "start": 35.522,
+   "duration": 13.014,
+   "voStart": 35.822,
+   "cues": [
+    {
+     "text": "He ran.",
+     "start": 35.822,
+     "end": 37.158
+    },
+    {
+     "text": "She didn't.",
+     "start": 37.708,
+     "end": 39.086
+    },
+    {
+     "text": "She didn't need to.",
+     "start": 39.636,
+     "end": 41.487
+    },
+    {
+     "text": "She just glided.",
+     "start": 42.037,
+     "end": 43.732
+    }
+   ]
+  },
+  {
+   "name": "river",
+   "start": 48.536,
+   "duration": 16.794,
+   "voStart": 48.836,
+   "cues": [
+    {
+     "text": "Grandpa's first rule.",
+     "start": 48.836,
+     "end": 51.104
+    },
+    {
+     "text": "She can't cross running water.",
+     "start": 51.654,
+     "end": 54.473
+    },
+    {
+     "text": "He dove into the river.",
+     "start": 55.023,
+     "end": 57.262
+    },
+    {
+     "text": "She stopped at the bank.",
+     "start": 57.812,
+     "end": 59.806
+    },
+    {
+     "text": "And watched.",
+     "start": 60.356,
+     "end": 61.827
+    }
+   ]
+  },
+  {
+   "name": "banyan",
+   "start": 65.33,
+   "duration": 25.659,
+   "voStart": 65.63,
+   "cues": [
+    {
+     "text": "Five forty one.",
+     "start": 65.63,
+     "end": 67.577
+    },
+    {
+     "text": "Nineteen minutes to sunrise.",
+     "start": 68.127,
+     "end": 70.846
+    },
+    {
+     "text": "Banyan roots trapped him.",
+     "start": 71.396,
+     "end": 73.639
+    },
+    {
+     "text": "She rose, inches from his face.",
+     "start": 74.189,
+     "end": 76.967
+    },
+    {
+     "text": "Rule two.",
+     "start": 77.517,
+     "end": 79.088
+    },
+    {
+     "text": "Iron.",
+     "start": 79.638,
+     "end": 80.834
+    },
+    {
+     "text": "He raised Grandpa's old key.",
+     "start": 81.384,
+     "end": 84.135
+    },
+    {
+     "text": "She screamed.",
+     "start": 84.685,
+     "end": 86.185
+    }
+   ]
+  },
+  {
+   "name": "dawn",
+   "start": 90.989,
+   "duration": 13.375,
+   "voStart": 91.289,
+   "cues": [
+    {
+     "text": "Then a bird sang.",
+     "start": 91.289,
+     "end": 93.18
+    },
+    {
+     "text": "The sun broke through.",
+     "start": 93.73,
+     "end": 95.798
+    },
+    {
+     "text": "She came apart like smoke.",
+     "start": 96.348,
+     "end": 98.723
+    },
+    {
+     "text": "He was alive.",
+     "start": 99.273,
+     "end": 100.861
+    }
+   ]
+  },
+  {
+   "name": "twist",
+   "start": 104.364,
+   "duration": 15.636,
+   "voStart": 104.664,
+   "cues": [
+    {
+     "text": "Later, he scrolled through his camera.",
+     "start": 104.664,
+     "end": 107.57
+    },
+    {
+     "text": "She was in every photo.",
+     "start": 108.12,
+     "end": 110.521
+    },
+    {
+     "text": "And the last photo\u2026",
+     "start": 111.071,
+     "end": 112.906
+    },
+    {
+     "text": "taken this morning.",
+     "start": 113.806,
+     "end": 115.751
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Last Page</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  body{display:flex;align-items:center;justify-content:center}
+  .frame{position:relative;width:100vw;max-height:100vh;aspect-ratio:1920/816}
+  @media (min-aspect-ratio:1920/816){.frame{height:100vh;width:auto}}
+  video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+  button{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;
+    border:1px solid rgba(255,255,255,.28);background:rgba(0,0,0,.25);cursor:pointer;padding:0;transition:opacity .8s ease,border-color .3s}
+  button:hover{border-color:rgba(255,255,255,.6)}
+  button::after{content:"";position:absolute;left:26px;top:21px;border-style:solid;border-width:11px 0 11px 17px;border-color:transparent transparent transparent rgba(255,255,255,.7)}
+  .playing button{opacity:0;pointer-events:none}
+  .playing{cursor:none}
+</style></head>
+<body><div class="frame" id="f">
+<video id="v" playsinline preload="auto" src="data:video/mp4;base64,__VIDEO__"></video>
+<button id="b" aria-label="Play"></button>
+</div>
+<script>
+const v=document.getElementById('v'),b=document.getElementById('b'),f=document.getElementById('f');
+b.onclick=()=>{v.currentTime=0;v.play();f.classList.add('playing')};
+v.onended=()=>f.classList.remove('playing');
+</script></body></html>

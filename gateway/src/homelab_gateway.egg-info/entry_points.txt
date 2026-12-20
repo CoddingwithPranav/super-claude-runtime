@@ -1,0 +1,3 @@
+[console_scripts]
+homelab-gateway = gateway.cli:main
+homelab-gateway-export-openapi = gateway.cli:export_openapi

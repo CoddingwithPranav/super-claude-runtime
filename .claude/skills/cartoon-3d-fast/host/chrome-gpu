@@ -1,0 +1,4 @@
+#!/bin/sh
+# NVIDIA EGL first (RTX 3050); without this ANGLE picks the Intel iGPU.
+export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json
+exec /usr/bin/google-chrome-stable --use-gl=angle --use-angle=gl-egl "$@"

@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <!-- ZERO NIGHT — silhouette noir (Limbo/Inside grammar) as one HyperFrames composition: an SVG stage redrawn
+         from the timeline's own time. GSAP owns every camera move, flash and push (eased tweens on a proxy);
+         the figures and the world are pure functions of that time, so every render is identical. -->
+    <script src="assets/gsap.min.js"></script>
+    <script src="assets/tl.js"></script>
+    <style>
+      :root { --ground: #050505; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--ground); }
+      #root { width: 100%; height: 100%; position: relative; }
+      #stage { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="120" data-width="1080" data-height="1920">
+      <div id="film" class="clip" data-start="0" data-duration="120" data-track-index="0" data-layout-allow-overflow>
+        <svg id="stage" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </div>
+    <script>
+      const W = 1080, H = 1920, TAU = Math.PI * 2;
+      const CH = Object.fromEntries(TL.chapters.map(c => [c.name, c]));
+      const cue = (ch, w) => CH[ch].cues.find(q => q.text.includes(w)).start;
+      const hash = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+      const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, seg = (t, a, b) => clamp((t - a) / (b - a));
+      const ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+      const f2 = n => n.toFixed(1);
+      const S = Math.sin, C = Math.cos;
+
+      // ---------- the camera and the light are GSAP's: tweened proxies, one per shot ----------
+      const cam = { x: 0, y: 0, z: 1, rot: 0 }, fx = { flash: 0, red: 0, warm: 0, lightning: 0, black: 0 };
+      const tl = gsap.timeline({ paused: true });                                   // the root timeline HyperFrames seeks
+      const camTL = gsap.timeline({ paused: true, defaults: { ease: 'power2.inOut' } });   // cameras, flashes, lightning
+
+      // ---------- drawing helpers (SVG strings) ----------
+      const P = (pts, close = true) => 'M' + pts.map(p => f2(p[0]) + ' ' + f2(p[1])).join(' L') + (close ? ' Z' : '');
+      const lineSeg = (a, b, w, col = '#050505') => `<line x1="${f2(a[0])}" y1="${f2(a[1])}" x2="${f2(b[0])}" y2="${f2(b[1])}" stroke="${col}" stroke-width="${f2(w)}" stroke-linecap="round"/>`;
+      const at = (p, len, a) => [p[0] + len * S(a), p[1] + len * C(a)];
+      const fog = (y0, y1, col, a) => `<rect x="-200" y="${y0}" width="${W + 400}" height="${y1 - y0}" fill="${col}" opacity="${a}"/>`;
+
+      // a silhouette person, side view: x, ground y, scale s (1 ≈ 570 px tall), dir ±1, pose → joints. Limbs are
+      // tapered capsules, the torso a chest + pelvis pair, the head a hood for Dev (eyes glowing) or a lolling skull
+      const cap = (a, b, w1, w2, col) => { const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, px = -dy / d, py = dx / d;
+        return `<path d="${P([[a[0] + px * w1 / 2, a[1] + py * w1 / 2], [b[0] + px * w2 / 2, b[1] + py * w2 / 2], [b[0] - px * w2 / 2, b[1] - py * w2 / 2], [a[0] - px * w1 / 2, a[1] - py * w1 / 2]])}" fill="${col}"/>`
+          + `<circle cx="${f2(a[0])}" cy="${f2(a[1])}" r="${f2(w1 / 2)}" fill="${col}"/><circle cx="${f2(b[0])}" cy="${f2(b[1])}" r="${f2(w2 / 2)}" fill="${col}"/>`; };
+      const ell = (c, rx, ry, rot, col) => `<ellipse cx="${f2(c[0])}" cy="${f2(c[1])}" rx="${f2(rx)}" ry="${f2(ry)}" transform="rotate(${f2(rot)} ${f2(c[0])} ${f2(c[1])})" fill="${col}"/>`;
+      function person(x, y, s, dir, pose, o = {}) {
+        const J = pose, col = o.col || '#050505', k = s, deg = 57.3;
+        const tr = p => [x + dir * p[0] * k, y + p[1] * k];
+        let out = '';
+        const hip = [0, -300 + (J.drop || 0)], lean = J.lean || 0, sh = at(hip, 170, Math.PI - lean), nk = at(sh, 30, Math.PI - lean * .7), head = at(nk, 44, Math.PI - lean - (J.nod || 0));
+        const limb = (a, l1, a1, l2, a2, w1, w2, w3) => { const m = at(a, l1, a1), e = at(m, l2, a2); out += cap(tr(a), tr(m), w1 * k, w2 * k, col) + cap(tr(m), tr(e), w2 * k, w3 * k, col); return e; };
+        const foot = (f, a2) => { const toe = [f[0] + 38, f[1] + 2]; out += cap(tr([f[0] - 6, f[1] - 4]), tr(toe), 22 * k, 14 * k, col); };
+        const hand = (h, a2, claw) => { out += ell(tr(h), 13 * k, 17 * k, -dir * a2 * deg, col); if (claw) for (let f = 0; f < 3; f++) out += cap(tr(h), tr(at(h, 30, a2 + .35 - f * .3)), 7 * k, 3 * k, col); };
+        // far side (a shade lighter so the overlap reads)
+        const far = o.col ? col : '#121212', near = col;
+        { const c0 = col; const m = at(sh, 108, J.aF[0]), e = at(m, 100, J.aF[1]); out += cap(tr(sh), tr(m), 30 * k, 24 * k, far) + cap(tr(m), tr(e), 24 * k, 18 * k, far); hand(e, J.aF[1], o.claw);
+          const km = at(hip, 150, J.lF[0]), an = at(km, 150, J.lF[1]); out += cap(tr(hip), tr(km), 44 * k, 30 * k, far) + cap(tr(km), tr(an), 30 * k, 20 * k, far); foot(an); }
+        // torso: pelvis + chest, leaning; rags hang off a zombie
+        const mid = [(hip[0] + sh[0]) / 2, (hip[1] + sh[1]) / 2], rot = -dir * lean * deg;
+        out += ell(tr(hip), 44 * k * (o.bulk || 1), 36 * k, rot, near) + cap(tr(hip), tr(at(sh, 26, lean)), 76 * k * (o.bulk || 1), 92 * k * (o.bulk || 1), near) + ell(tr(at(sh, 14, -lean)), 50 * k, 30 * k, rot, near);
+        if (o.rags) for (let i = 0; i < 5; i++) out += `<path d="${P([tr([hip[0] - 40 + i * 18, hip[1] + 12]), tr([hip[0] - 32 + i * 18, hip[1] + 46 + 24 * hash(i + o.seed)]), tr([hip[0] - 24 + i * 18, hip[1] + 12])])}" fill="${near}"/>`;
+        if (o.pack) out += `<path d="${P([tr([sh[0] - 40, sh[1] + 2]), tr([sh[0] - 86, sh[1] + 20]), tr([hip[0] - 80, hip[1] - 20]), tr([hip[0] - 36, hip[1] - 14])])}" fill="${near}"/>` + cap(tr([sh[0] - 30, sh[1]]), tr([hip[0] - 20, hip[1] - 40]), 8 * k, 8 * k, near);
+        out += cap(tr(sh), tr(nk), 34 * k, 28 * k, near);
+        const hc = tr(head);
+        if (o.hood) { out += ell(hc, 50 * k, 54 * k, 0, near) + `<path d="${P([tr([head[0] - 30, head[1] - 46]), tr([head[0] - 74, head[1] + 10]), tr([head[0] - 40, head[1] + 60]), tr([head[0] - 4, head[1] + 30])])}" fill="${near}"/>`
+          + `<path d="${P([tr([head[0] + 36, head[1] - 40]), tr([head[0] + 62, head[1] - 30]), tr([head[0] + 44, head[1] - 18])])}" fill="${near}"/>`; }
+        else out += ell(hc, 40 * k, 46 * k, -dir * (J.nod || 0) * deg, near) + `<path d="${P([tr([head[0] - 30, head[1] - 34]), tr([head[0] + 30, head[1] - 46]), tr([head[0] + 6, head[1] - 60]), tr([head[0] - 40, head[1] - 20])])}" fill="${near}"/>`;
+        if (o.hair) for (let i = 0; i < 6; i++) out += cap(tr([head[0] - 26 + i * 5, head[1] - 30]), tr([head[0] - 40 - i * 5, head[1] + 80 + 24 * hash(i)]), 14 * k, 5 * k, near);
+        // near side
+        { const km = at(hip, 150, J.lN[0]), an = at(km, 150, J.lN[1]); out += cap(tr(hip), tr(km), 48 * k, 32 * k, near) + cap(tr(km), tr(an), 32 * k, 22 * k, near); foot(an); }
+        const hN = limb(sh, 108, J.aN[0], 100, J.aN[1], 32, 26, 20); hand(hN, J.aN[1], o.claw);
+        if (o.eyes) { const e1 = tr([head[0] + 26, head[1] - 4]), e2 = tr([head[0] + 8, head[1] - 2]);
+          out += `<g filter="url(#glow)"><ellipse cx="${f2(e1[0])}" cy="${f2(e1[1])}" rx="${f2(7 * k)}" ry="${f2(9 * k)}" fill="#fffdf4"/><ellipse cx="${f2(e2[0])}" cy="${f2(e2[1])}" rx="${f2(5 * k)}" ry="${f2(8 * k)}" fill="#fffdf4" opacity=".75"/></g>`; }
+        return { out, hand: tr(hN), head: hc };
+      }
+      // a silhouette seen head-on (running at the lens or shambling toward it): ph = stride phase
+      function front(x, y, s, ph, o = {}) {
+        const col = o.col || '#050505', k = s, sw = S(TAU * ph), bob = Math.abs(sw) * 14 * (o.run ? 1 : .3);
+        const tr = p => [x + p[0] * k, y + p[1] * k - bob * k];
+        let out = '';
+        for (const side of [-1, 1]) { const lift = o.run ? Math.max(0, side * sw) * 120 : Math.max(0, side * sw) * 30;
+          out += cap(tr([side * 30, -300]), tr([side * 40, -150 - lift * .6]), 46 * k, 32 * k, col) + cap(tr([side * 40, -150 - lift * .6]), tr([side * 36, -lift]), 32 * k, 22 * k, col) + ell(tr([side * 38, -lift]), 20 * k, 12 * k, 0, col); }
+        out += ell(tr([0, -310]), 50 * k, 38 * k, 0, col) + cap(tr([0, -320]), tr([0, -440]), 96 * k, 116 * k, col);
+        const arms = o.zombie ? (side => [[side * 70, -450], [side * 92, -400], [side * 70, -380]]) : (side => [[side * 70, -450], [side * 96, -340 + side * sw * 60], [side * 70, -260 + side * sw * 90]]);
+        for (const side of [-1, 1]) { const [a, b, c] = arms(side); out += cap(tr(a), tr(b), 30 * k, 24 * k, col) + cap(tr(b), tr(c), 24 * k, 20 * k, col) + ell(tr(c), 15 * k, 17 * k, 0, col);
+          if (o.zombie) for (let f = 0; f < 3; f++) out += cap(tr(c), tr([c[0] + (f - 1) * 14, c[1] - 34]), 7 * k, 4 * k, col); }
+        const hc = tr([o.zombie ? 10 * S(ph * 3) : 0, -520]), tilt = o.zombie ? 18 * S(ph * 2 + (o.seed || 0)) : 0;
+        out += cap(tr([0, -460]), hc, 30 * k, 26 * k, col) + ell(hc, (o.hood ? 52 : 42) * k, (o.hood ? 58 : 50) * k, tilt, col);
+        if (o.hood) out += `<path d="${P([[hc[0] - 50 * k, hc[1] - 10 * k], [hc[0], hc[1] - 74 * k], [hc[0] + 50 * k, hc[1] - 10 * k]])}" fill="${col}"/>`;
+        if (o.eyes) out += `<g filter="url(#glow)"><ellipse cx="${f2(hc[0] - 16 * k)}" cy="${f2(hc[1])}" rx="${f2(7 * k)}" ry="${f2(9 * k)}" fill="#fffdf4"/><ellipse cx="${f2(hc[0] + 16 * k)}" cy="${f2(hc[1])}" rx="${f2(7 * k)}" ry="${f2(9 * k)}" fill="#fffdf4"/></g>`;
+        if (o.hair) for (let i = 0; i < 8; i++) { const sx2 = i < 4 ? -1 : 1, j = i % 4; out += cap([hc[0] + sx2 * (20 + j * 8) * k, hc[1] - 30 * k], [hc[0] + sx2 * (44 + j * 10) * k, hc[1] + (110 + 30 * hash(i)) * k], 16 * k, 6 * k, col); }
+        if (o.rags) for (let i = 0; i < 5; i++) out += `<path d="${P([tr([-44 + i * 20, -300]), tr([-36 + i * 20, -262 + 26 * hash(i + (o.seed || 0))]), tr([-28 + i * 20, -300])])}" fill="${col}"/>`;
+        return out;
+      }
+      // one-point perspective street: f focal, hy horizon, camera height ch; world in cm, Z depth
+      const VP = { f: 900, hy: 1050, ch: 160 };
+      const proj = (X, Y, Z) => [W / 2 + VP.f * X / Z, VP.hy + VP.f * (VP.ch - Y) / Z];
+      const humanS = Z => (170 / 570) * VP.f / Z;
+      function streetPersp(t, o = {}) {
+        const z0 = 260, z1 = 9000, fogC = o.fog || [170, 174, 176];
+        let out = `<rect x="-400" y="${VP.hy}" width="${W + 800}" height="${H}" fill="#0b0b0c"/>`;
+        out += `<path d="${P([proj(-450, 0, z0), proj(450, 0, z0), proj(450, 0, z1), proj(-450, 0, z1)])}" fill="#161718"/>`;
+        for (let z = 400; z < z1; z += 600) out += `<path d="${P([proj(-12, 0, z), proj(12, 0, z), proj(12, 0, z + 280), proj(-12, 0, z + 280)])}" fill="#4a4b4c"/>`;
+        for (const side of [-1, 1]) for (let z = z1; z > z0; z -= 950) {   // facades far → near, paler with depth (fog)
+          const zz = z - 900, h = 1600 + 2200 * hash(z * .01 + side * 7), d = clamp((zz - 500) / 7000), c = fogC.map(v => Math.round(lerp(14, v, Math.pow(d, .7))));
+          const X = side * 700, a = proj(X, 0, Math.max(zz, z0)), b = proj(X, h, Math.max(zz, z0)), cc = proj(X, h, z), dd = proj(X, 0, z);
+          out += `<path d="${P([a, b, cc, dd])}" fill="rgb(${c})"/>`;
+          const fr = proj(X + side * 900, 0, Math.max(zz, z0)), fb = proj(X + side * 900, h, Math.max(zz, z0));
+          out += `<path d="${P([a, b, fb, fr])}" fill="rgb(${c.map(v => Math.max(0, v - 8))})"/>`;
+          if (o.windows) for (let r = 1; r < h / 300; r++) for (let q = 0; q < 2; q++) { const wz0 = zz + 160 + q * 420; if (hash(z + r * 13 + q * 7 + side) < .2 && wz0 + 200 < z) { const p1 = proj(X, r * 300, wz0), p2 = proj(X, r * 300 + 150, wz0 + 200);
+            out += `<path d="${P([p1, [p1[0], p2[1]], p2, [p2[0], p1[1]]])}" fill="#efe6d2" opacity="${(o.windows * (1 - d * .7)).toFixed(2)}"/>`; } }
+        }
+        if (o.lamps) for (let z = 900; z < 7000; z += 1400) for (const side of [-1, 1]) { const b = proj(side * 560, 0, z), tp = proj(side * 560, 520, z), hd = proj(side * 470, 520, z);
+          out += lineSeg(b, tp, Math.max(1.5, 1400 / z), '#080808') + lineSeg(tp, hd, Math.max(1.5, 1100 / z), '#080808') + glowAt(hd[0], hd[1] + 6, 90000 / z, '#fff3d8', .55) + `<path d="${P([hd, proj(side * 560, 0, z - 160), proj(side * 360, 0, z + 160)])}" fill="#f4efe2" opacity=".07"/>`; }
+        return out;
+      }
+      // poses: angles from straight down, + = forward
+      const runPose = ph => { const s = S(TAU * ph), c = C(TAU * ph); return { lean: .3, drop: -Math.abs(s) * 12,
+        lN: [.8 * s, .8 * s - .3 - 1.2 * Math.max(0, -c)], lF: [-.8 * s, -.8 * s - .3 - 1.2 * Math.max(0, c)],
+        aN: [-.9 * s, -.9 * s + 1.5], aF: [.9 * s, .9 * s + 1.5] }; };
+      const shamble = (ph, k = 1) => { const s = S(TAU * ph); return { lean: .45, nod: .35, drop: 0,
+        lN: [.3 * s * k, .3 * s * k - .2], lF: [-.3 * s * k, -.3 * s * k - .2], aN: [1.35 + .1 * s, 1.5 + .1 * s], aF: [1.25 - .1 * s, 1.45] }; };
+      const stand = (o = {}) => ({ lean: o.lean || .04, nod: o.nod || 0, drop: 0, lN: [.05, .05], lF: [-.05, -.05], aN: o.aN || [.08, .2], aF: o.aF || [-.05, .1] });
+      const crouch = { lean: .9, nod: -.3, drop: 110, lN: [1.6, -.3], lF: [1.4, -.4], aN: [.9, 1.8], aF: [.6, 1.5] };
+      const sit = { lean: .25, nod: .5, drop: 230, lN: [1.5, -.1], lF: [1.4, -.2], aN: [1.1, 2.5], aF: [.9, 2.4] };
+      const deadP = (i, t, k = 1) => shamble(t * (.45 + .2 * hash(i)) + hash(i + 7), k);
+
+      // the world: a layered city in fog (far = pale, near = black)
+      function skyline(seed, y0, n, hMin, hMax, col, wMin = 60, wMax = 180, span = [-300, W + 300], lit = null) {
+        let out = '', x = span[0], i = 0;
+        while (x < span[1]) { const w = lerp(wMin, wMax, hash(seed + i)), h = lerp(hMin, hMax, hash(seed + i * 3.1));
+          out += `<rect x="${f2(x)}" y="${f2(y0 - h)}" width="${f2(w + 1)}" height="${f2(h + 2000)}" fill="${col}"/>`;
+          if (hash(seed + i * 5) < .4) out += `<rect x="${f2(x + w * .3)}" y="${f2(y0 - h - 28)}" width="${f2(w * .22)}" height="30" fill="${col}"/>`;   // water tank
+          if (hash(seed + i * 7) < .3) out += lineSeg([x + w * .7, y0 - h], [x + w * .7, y0 - h - 70], 3, col);   // antenna
+          if (lit) for (let r = 0; r < h / 40 - 1; r++) for (let c = 0; c < w / 28 - 1; c++) { const id = seed * 999 + i * 131 + r * 17 + c, on = lit(id, y0 - h + r * 40);
+            if (on > .05 && hash(id) < .22) out += `<rect x="${f2(x + 10 + c * 28)}" y="${f2(y0 - h + 14 + r * 40)}" width="10" height="14" fill="#fff6e0" opacity="${(on * (.5 + .5 * hash(id + 1))).toFixed(2)}"/>`; }
+          x += w + lerp(4, 30, hash(seed + i * 9)); i++; }
+        return out;
+      }
+      const ground = (y, col = '#050505') => `<rect x="-400" y="${y}" width="${W + 800}" height="${H}" fill="${col}"/>`;
+      const sky = (top, mid, bot) => `<rect x="-400" y="-400" width="${W + 800}" height="${H + 800}" fill="url(#skyG)"/><defs><linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset=".6" stop-color="${mid}"/><stop offset="1" stop-color="${bot}"/></linearGradient></defs>`;
+      let GID = 0;   // each glow gets its own gradient (stop colours can't inherit from the shape that uses them)
+      const glowAt = (x, y, r, col, a) => { const id = 'g' + (++GID); return `<defs><radialGradient id="${id}"><stop offset="0" stop-color="${col}" stop-opacity="1"/><stop offset=".35" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient></defs><circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(r)}" fill="url(#${id})" opacity="${a.toFixed(3)}"/>`; };
+      function rain(t, n = 140, a = .35, slant = -10) {
+        const f = Math.floor(t * 30); let out = '';
+        for (let i = 0; i < n; i++) { const x = hash(i * 3.7 + f * .13) * (W + 200) - 100, y = ((hash(i) * H + t * 2600 * (.8 + .4 * hash(i + 2))) % (H + 200)) - 100, L = 40 + 60 * hash(i + 5);
+          out += `<line x1="${f2(x)}" y1="${f2(y)}" x2="${f2(x + slant)}" y2="${f2(y + L)}" stroke="#d8dde4" stroke-width="${(1 + hash(i + 9) * 1.5).toFixed(1)}" opacity="${(a * (.4 + .6 * hash(i + 11))).toFixed(2)}"/>`; }
+        return out;
+      }
+      function lightShafts(x, y, n, len, a, seed = 1) {
+        let out = ''; for (let i = 0; i < n; i++) { const ang = -.35 + .7 * hash(seed + i), w = 30 + 90 * hash(seed + i * 2);
+          out += `<path d="${P([[x, y], [x + S(ang) * len - w, y + C(ang) * len], [x + S(ang) * len + w, y + C(ang) * len]])}" fill="#f4f1ea" opacity="${(a * (.3 + .7 * hash(seed + i * 3))).toFixed(3)}" filter="url(#soft)"/>`; }
+        return out;
+      }
+      function door(x, y, s, o = {}) {   // the rooftop door hut, silhouette with the light leaking under the door
+        let out = `<rect x="${f2(x - 330 * s)}" y="${f2(y - 820 * s)}" width="${f2(660 * s)}" height="${f2(820 * s)}" fill="#0a0a0a"/>`;
+        const kx = (o.knock || 0) * 5 * s;
+        out += `<rect x="${f2(x - 160 * s + kx)}" y="${f2(y - 640 * s)}" width="${f2(320 * s)}" height="${f2(640 * s)}" fill="#141414" stroke="#2a2a2a" stroke-width="${f2(4 * s)}"/>`;
+        out += `<g transform="rotate(${f2(-(o.handle || 0) * 57.3)} ${f2(x + 100 * s + kx)} ${f2(y - 320 * s)})"><rect x="${f2(x + 24 * s + kx)}" y="${f2(y - 330 * s)}" width="${f2(90 * s)}" height="${f2(20 * s)}" rx="${f2(8 * s)}" fill="#3a3a3a"/></g>`;
+        if (o.leak) { out += `<rect x="${f2(x - 158 * s)}" y="${f2(y - 8 * s)}" width="${f2(316 * s)}" height="${f2(8 * s)}" fill="#ffcf8a" opacity="${o.leak.toFixed(2)}" filter="url(#glow)"/>`;
+          if (o.feet) for (const fx2 of [-50, 40]) out += `<rect x="${f2(x + (fx2 + o.feet) * s)}" y="${f2(y - 8 * s)}" width="${f2(46 * s)}" height="${f2(8 * s)}" fill="#050505"/>`;
+          out += glowAt(x, y, 300 * s, '#ffb060', .35 * o.leak); }
+        const b = o.bulb ?? 1; out += glowAt(x, y - 720 * s, 420 * s, '#ffc070', .7 * b) + `<circle cx="${x}" cy="${f2(y - 720 * s)}" r="${f2(16 * s)}" fill="${b > .5 ? '#fff4d8' : '#3a3428'}"/>`;
+        return out;
+      }
+
+      // ---------- the shots: [start, end, draw(t, lt, dur)] — cameras are tweened in setup below ----------
+      const H1 = CH.city.start, PH = cue('city', 'Phones died'), EMP = cue('city', 'emptied'), GRN = cue('city', 'groaning');
+      const N0 = CH.noise.start, AL = cue('noise', 'car alarm'), HUN = cue('noise', 'Hundreds'), K0 = CH.chase.start, K1 = CH.climb.start, kd = (K1 - K0) / 4;
+      const LEAP = cue('climb', 'leapt'), GRAB = cue('climb', 'hand grabbed'), KICK = cue('climb', 'kicked'), ROOF = cue('climb', 'The roof');
+      const G0 = CH.night.start, FULL = cue('night', 'street was full'), KN = cue('night', 'a knock'), V0 = CH.voice.start, PL = cue('voice', 'please');
+      const T0 = CH.twist.start, BIT = cue('twist', 'bitten'), DONT = cue('twist', "don't open"), END = TL.duration;
+      const SHOTS = [];
+      const shot = (s, e, draw, camKeys = [], fxKeys = []) => SHOTS.push({ s, e, draw, camKeys, fxKeys });
+      const FOGGY = (t) => sky('#bfc3c4', '#9da2a4', '#6d7173');
+
+      // 1 · the door in the rain; three knocks
+      shot(0, 4.6, (t, lt) => { const kn = [.45, 1.55, 2.65].reduce((a, k) => a + (lt > k ? Math.exp(-(lt - k) * 10) : 0), 0); fx.shake = kn;
+        return FOGGY() + skyline(3, 1200, 0, 200, 600, '#8a8e90', 60, 160) + fog(800, 1400, '#a9adaf', .5) + skyline(7, 1320, 0, 100, 300, '#4a4d4f') + ground(1560, '#0a0a0a')
+          + door(W / 2, 1560, 1.05, { knock: kn * (Math.floor(t * 30) % 2 ? 1 : -1), leak: .9 }) + rain(t, 160, .45); },
+        [[0, { x: 0, y: 40, z: 1.08 }], [4.6, { x: 0, y: -20, z: 1.22 }]]);
+      // 2 · Dev's face in profile: eyes glowing, breath in the cold; lightning on "Not yet"
+      shot(4.6, H1, (t, lt) => { const p = person(380, 2280, 2.5, 1, stand({ nod: -.05 }), { eyes: true, hood: true, pack: true });
+        const br = (t * .7) % 1; return FOGGY() + fog(0, H, '#c9cccd', .5) + p.out + `<ellipse cx="${f2(p.head[0] + 170 + br * 120)}" cy="${f2(p.head[1] + 40 - br * 40)}" rx="${f2(40 + br * 80)}" ry="${f2(24 + br * 40)}" fill="#ffffff" opacity="${(.25 * (1 - br)).toFixed(2)}" filter="url(#soft)"/>` + rain(t, 120, .35); },
+        [[4.6, { x: 30, y: 0, z: 1 }], [H1, { x: 0, y: 0, z: 1.08 }]], [[cue('hook', 'Not yet'), 'lightning']]);
+      // 3 · the city at dusk; windows die in waves, the camera cranes down
+      shot(H1, PH - .1, (t, lt, d) => { const k = seg(lt, 1, d - .5), lit = (id, y) => 1 - seg(k, .1 + (1 - y / 1500) * .6 + hash(id) * .2, .2 + (1 - y / 1500) * .6 + hash(id) * .2);
+        return sky('#e7d8c6', '#b9a99a', '#5a5550') + skyline(11, 1250, 0, 300, 900, '#6e6a66', 70, 200, [-300, W + 300], lit) + fog(900, 1500, '#c6b8a8', .4) + skyline(17, 1500, 0, 500, 1100, '#1b1a19', 90, 240, [-300, W + 300], lit) + ground(1500); },
+        [[H1, { y: -300, z: 1.15 }], [PH - .1, { y: 120, z: 1 }]]);
+      // 4 · low angle: Dev holds up his phone; its light dies
+      shot(PH - .1, EMP - .1, (t, lt) => { const on = lt < 1 ? 1 : lt < 1.25 ? (Math.floor(t * 20) % 2) : 0;
+        const p = person(560, 2050, 2.2, -1, stand({ aN: [-2.4, -2.9], aF: [-.1, .1], nod: -.25 }), { eyes: true, hood: true, pack: true });
+        return FOGGY() + skyline(23, 1500, 0, 600, 1300, '#55595b', 80, 200) + fog(900, 1700, '#b5b9bb', .5) + p.out
+          + `<rect x="${f2(p.hand[0] - 30)}" y="${f2(p.hand[1] - 110)}" width="60" height="100" rx="8" fill="${on ? '#f2f6ff' : '#111'}"${on ? ' filter="url(#glow)"' : ''}/>` + (on ? glowAt(p.hand[0], p.hand[1] - 60, 420, '#dfe8ff', .55) : '') + rain(t, 100, .3); },
+        [[PH - .1, { z: 1, y: 30 }], [EMP - .1, { z: 1.06, y: 0 }]]);
+      // 5 · one-point perspective: an empty street; Dev small in the middle, looking around; lamps throw cones
+      shot(EMP - .1, GRN - .2, (t, lt) => { const Z = 820, [fx0, fy0] = proj(0, 0, Z);
+        return FOGGY() + streetPersp(t, { lamps: true, windows: .5 }) + front(fx0, fy0, humanS(Z), 0, { eyes: true, hood: true }) + rain(t, 130, .3); },
+        [[EMP - .1, { z: 1.1, y: 30 }], [GRN - .2, { z: 1.25, y: -60 }]]);
+      // 6 · from the fog at the end of the street, they come: shapes harden as they walk out of it
+      shot(GRN - .2, N0, (t, lt) => { let o = FOGGY() + streetPersp(t, { lamps: true, windows: .15 });
+        const list = []; for (let i = 0; i < 12; i++) list.push([lerp(6500, 700, seg(lt + i * .7, 0, 11)) + hash(i) * 500, i]);
+        list.sort((a, b) => b[0] - a[0]);
+        for (const [Z, i] of list) { const [gx, gy] = proj((hash(i + 3) - .5) * 700, 0, Z), d = clamp((Z - 900) / 6500), c = Math.round(lerp(6, 150, Math.pow(d, .8)));
+          o += front(gx, gy, humanS(Z), t * .5 + hash(i), { zombie: true, rags: true, seed: i, col: `rgb(${c},${c + 3},${c + 4})` }); }
+        return o + rain(t, 130, .3); }, [[GRN - .2, { z: 1 }], [N0, { z: 1.18, y: -50 }]]);
+      // 7 · rule one: a parked car; the alarm turns the fog red
+      shot(N0, HUN - .1, (t, lt) => { const on = t >= AL, fl = on && Math.floor((t - AL) * 4) % 2 === 0; fx.red = fl ? .5 : 0;
+        const car = `<path d="${P([[180, 1640], [200, 1540], [330, 1520], [400, 1440], [700, 1440], [780, 1520], [930, 1540], [950, 1640]])}" fill="#050505"/><circle cx="320" cy="1650" r="62" fill="#050505"/><circle cx="820" cy="1650" r="62" fill="#050505"/>`;
+        const lamp = fl ? glowAt(945, 1560, 360, '#ff3a20', .9) + glowAt(185, 1560, 300, '#ffa020', .8) : '';
+        const dev = person(1000, 1700, .7, -1, on ? crouch : stand({ nod: .1 }), { eyes: true, hood: true, pack: true });
+        return FOGGY() + skyline(31, 1450, 0, 400, 1100, '#5b5f61', 80, 220) + fog(1000, 1700, '#b8bcbd', .4) + ground(1680) + lamp + car + dev.out + rain(t, 120, .3); },
+        [[N0, { z: 1.05, x: 0 }], [AL, { z: 1.12, x: -40 }], [HUN - .1, { z: 1.2, x: -60 }]]);
+      // 8 · hundreds turn at once (high angle, a sea of silhouettes flashing red)
+      shot(HUN - .1, K0, (t, lt) => { const fl = Math.floor(t * 4) % 2 === 0; fx.red = fl ? .45 : .1;
+        let o = sky('#8e8e8e', '#6a6b6c', '#2b2c2d') + skyline(37, 700, 0, 200, 600, '#3a3b3c', 80, 200);
+        const rows = 14; for (let r = 0; r < rows; r++) { const s = .22 + r * .055, gy = 760 + r * 90 + r * r * 3.2;
+          for (let i = 0; i < 9 + r % 3; i++) { const id = r * 31 + i, gx = (i + .5 + .3 * hash(id)) / (9 + r % 3) * (W + 200) - 100, turned = lt > .3 + (rows - r) * .12 + hash(id) * .3;
+            o += person(gx, gy, s, turned ? 1 : -1, deadP(id, t, .4), { rags: true, seed: id, col: '#070707' }).out; } }
+        return o + rain(t, 120, .28); }, [[HUN - .1, { z: 1, y: 0 }], [K0, { z: 1.1, y: 60 }]]);
+      // 9 · the chase, side on: parallax layers, Dev running right, the horde behind
+      shot(K0, K0 + kd, (t, lt) => { const sx = lt * 700;
+        let o = FOGGY() + `<g transform="translate(${f2(-sx * .15)},0)">${skyline(41, 1250, 0, 400, 900, '#7d8183', 70, 200, [-300, 2500])}</g>` + fog(900, 1500, '#b0b4b5', .4)
+          + `<g transform="translate(${f2(-sx * .5)},0)">${skyline(43, 1500, 0, 500, 1200, '#2d2f30', 90, 260, [-300, 4500])}</g>` + ground(1520);
+        o += person(640, 1520, .72, 1, runPose(t * 1.6), { eyes: true, hood: true, pack: true }).out;
+        for (let i = 0; i < 7; i++) o += person(-60 + i * 85 + 40 * S(t + i), 1520 + (i % 3) * 14, .66, 1, runPose(t * 1.1 + hash(i)), { rags: true, seed: i, claw: true }).out;
+        o += `<g transform="translate(${f2(-((sx * 1.6) % 1400))},0)"><rect x="300" y="900" width="70" height="1100" fill="#020202"/><rect x="1700" y="900" width="70" height="1100" fill="#020202"/></g>`;   // foreground pillars whip past
+        return o + rain(t, 120, .3, -40); }, [[K0, { z: 1 }], [K0 + kd, { z: 1.05 }]]);
+      // 10 · head-on: Dev runs at the lens; the street behind him fills with them (camera tracking back)
+      shot(K0 + kd, K0 + 2 * kd, (t, lt) => { let o = FOGGY() + streetPersp(t, { lamps: true, windows: .2 });
+        const list = []; for (let i = 0; i < 22; i++) list.push([1700 + 5200 * hash(i + 40) - lt * 260, i]); list.sort((a, b) => b[0] - a[0]);
+        for (const [Z, i] of list) { const [gx, gy] = proj((hash(i + 9) - .5) * 800, 0, Z), d = clamp((Z - 900) / 6500), c = Math.round(lerp(10, 140, Math.pow(d, .8)));
+          o += front(gx, gy, humanS(Z), t * 1.2 + hash(i), { zombie: true, run: true, rags: true, seed: i, col: `rgb(${c},${c + 3},${c + 4})` }); }
+        const Zd = 400, [dx, dy] = proj(-30, 0, Zd); o += front(dx, dy, humanS(Zd), t * 1.6, { run: true, eyes: true, hood: true });
+        return o + rain(t, 150, .32); }, [[K0 + kd, { z: 1 }], [K0 + 2 * kd, { z: 1.08 }]]);
+      // 11 · ground level: his feet hit the puddles, theirs follow
+      shot(K0 + 2 * kd, K0 + 3 * kd, (t, lt) => { let o = FOGGY() + fog(0, H, '#b3b7b8', .5) + ground(1350, '#0c0c0c');
+        o += `<rect x="-200" y="1350" width="${W + 400}" height="600" fill="url(#wet)"/>`;
+        const runner = person(560 - lt * 40, 2300, 2.6, 1, runPose(t * 1.6), { pack: true });
+        o += `<clipPath id="legs"><rect x="-200" y="900" width="${W + 400}" height="460"/></clipPath><g clip-path="url(#legs)">${runner.out}</g>`;
+        for (let i = 0; i < 4; i++) { const sp = (t * 3 + i * .25) % 1; o += `<ellipse cx="${f2(300 + i * 160)}" cy="1360" rx="${f2(30 + sp * 160)}" ry="${f2(6 + sp * 20)}" fill="none" stroke="#d6dadb" stroke-width="3" opacity="${(.6 * (1 - sp)).toFixed(2)}"/>`; }
+        for (let i = 0; i < 6; i++) o += person(-300 + i * 120 + lt * 120, 1460, .55, 1, deadP(i, t * 1.4, 1.4), { rags: true, seed: i + 30, col: '#2a2a2a' }).out;
+        return o + rain(t, 140, .35); }, [[K0 + 2 * kd, { z: 1, x: 0 }], [K0 + 3 * kd, { z: 1.06, x: 40 }]]);
+      // 12 · over his shoulder: he looks back — the street behind is a wall of them
+      shot(K0 + 3 * kd, K1, (t, lt) => { let o = FOGGY() + fog(0, H, '#a6aaab', .3) + skyline(47, 1200, 0, 500, 1200, '#5c6062', 90, 240);
+        for (let r = 0; r < 6; r++) for (let i = 0; i < 8; i++) { const id = r * 13 + i, s = .25 + r * .09; o += person((i + .5 + .3 * hash(id)) / 8 * (W + 200) - 100, 1150 + r * 80 + lt * 30 * r, s, -1, deadP(id, t * 1.3, 1.2), { rags: true, seed: id, col: `rgb(${30 - r * 4},${30 - r * 4},${31 - r * 4})` }).out; }
+        o += person(1060, 2500, 3.2, -1, { ...runPose(t * 1.5), nod: -.4 }, { eyes: true, hood: true, pack: true }).out;
+        return o + rain(t, 140, .3); }, [[K0 + 3 * kd, { z: 1, y: 0 }], [K1, { z: 1.08, y: -40 }]]);
+      // 13 · rule two: the fire escape; he leaps for the ladder
+      const wall = (seed) => `<rect x="-200" y="-3000" width="${W + 400}" height="5000" fill="#2c2e2f"/>` + Array.from({ length: 14 }, (_, r) => Array.from({ length: 4 }, (_, c) => `<rect x="${90 + c * 250}" y="${-2800 + r * 300}" width="120" height="170" fill="${hash(seed + r * 7 + c) < .2 ? '#e9e2d0' : '#151617'}"/>`).join('')).join('');
+      const escape = (x, y) => { let o = ''; for (let k = 0; k < 5; k++) { const ly = y - 520 - k * 520; o += `<rect x="${x - 260}" y="${ly}" width="520" height="14" fill="#050505"/>` + lineSeg([x - 260, ly - 110], [x + 260, ly - 110], 8);
+          for (let i = 0; i < 9; i++) o += lineSeg([x - 250 + i * 62, ly], [x - 250 + i * 62, ly - 110], 5); }
+        o += lineSeg([x + 150, y - 520], [x + 150, y - 160], 8) + lineSeg([x + 230, y - 520], [x + 230, y - 160], 8); for (let r = 0; r < 7; r++) o += lineSeg([x + 150, y - 200 - r * 50], [x + 230, y - 200 - r * 50], 6); return o; };
+      shot(K1, LEAP + 1.4, (t, lt) => { const jt = LEAP - K1 + .3, J = ease(seg(lt, jt, jt + .7));
+        let o = FOGGY() + wall(5) + escape(620, 1650) + ground(1650);
+        const x = lt < jt ? 100 + lt * 120 : lerp(100 + jt * 120, 800, J), y = lt < jt ? 1650 : lerp(1650, 1330, J) - S(J * Math.PI) * 120;
+        o += person(x, y, .62, 1, lt < jt ? runPose(t * 1.6) : { lean: 0, drop: 0, lN: [.2, -.2], lF: [-.2, -.5], aN: [-2.9, -3], aF: [-2.8, -3] }, { eyes: true, hood: true, pack: true }).out;
+        for (let i = 0; i < 6; i++) o += person(-100 + i * 70 + lt * 40, 1650 + (i % 2) * 20, .58, 1, deadP(i, t * 1.3, 1.2), { rags: true, seed: i + 50, claw: true }).out;
+        return o + rain(t, 120, .3); }, [[K1, { z: 1, y: 0 }], [LEAP, { z: 1.05, y: -80 }], [LEAP + 1.4, { z: 1.1, y: -160 }]], [[LEAP + .3, 'flash']]);
+      // 14 · insert: a hand closes on his ankle; he kicks free
+      shot(LEAP + 1.4, KICK + 1.2, (t, lt) => { const g0 = GRAB - LEAP - 1.4, k0 = KICK - LEAP - 1.4, grab = ease(seg(lt, g0 - .5, g0)), kick = ease(seg(lt, k0, k0 + .2));
+        let o = FOGGY() + fog(0, H, '#c1c4c5', .4) + lineSeg([300, -100], [300, 2100], 26) + lineSeg([760, -100], [760, 2100], 26);
+        for (let r = 0; r < 9; r++) o += lineSeg([300, 100 + r * 230], [760, 100 + r * 230], 18);
+        const fy = 700 - kick * 300; o += lineSeg([520, -200], [520, fy], 120) + `<path d="${P([[440, fy - 30], [600, fy - 40], [720, fy + 30], [720, fy + 80], [440, fy + 80]])}" fill="#050505"/>`;
+        const hx = 470, hy = lerp(2200, 830, grab) + kick * 400; o += lineSeg([hx - 120, 2400], [hx, hy], 110, '#0b0b0b');
+        for (let f = 0; f < 4; f++) { const a = -2.4 + f * .35 + grab * .5; o += lineSeg([hx - 30 + f * 22, hy - 30], [hx - 30 + f * 22 + C(a) * 100, hy - 30 + S(a) * 100], 26, '#0b0b0b'); }
+        fx.shake = kick > 0 && kick < 1 ? 1 : 0; return o + rain(t, 100, .3); }, [[LEAP + 1.4, { z: 1 }], [KICK + 1.2, { z: 1.1 }]], [[KICK, 'flash']]);
+      // 15 · crane up the wall: he climbs; below, arms reach and fall short
+      shot(KICK + 1.2, ROOF - .3, (t, lt, d) => { const k = ease(lt / d), climbY = lerp(1300, -1400, ease(seg(lt, 0, d * .9)));
+        let o = FOGGY() + wall(9) + escape(620, 1650) + ground(1650);
+        o += person(830, climbY, .6, 1, { lean: 0, drop: 0, lN: [.6 * S(t * 7), -.4], lF: [-.6 * S(t * 7), -.6], aN: [-2.8 + .3 * S(t * 7), -3], aF: [-2.8 - .3 * S(t * 7), -3] }, { pack: true }).out;
+        for (let i = 0; i < 14; i++) o += person(-30 + i * 80, 1650 + (i % 3) * 18, .58, i % 2 ? 1 : -1, { lean: .1, nod: -.5, drop: 0, lN: [.05, .05], lF: [-.05, -.05], aN: [-2.7 + .2 * S(t * 3 + i), -3], aF: [-2.6, -2.9] }, { rags: true, seed: i, claw: true }).out;
+        return o + rain(t, 120, .3); }, [[KICK + 1.2, { y: 0 }], [ROOF - .3, { y: -2400 }]]);
+      // 16 · the roof: a pale moon, the whole city below; he stands at the edge (Safe.)
+      shot(ROOF - .3, G0, (t, lt) => { let o = sky('#d9dcdc', '#a7abac', '#5d6061') + `<circle cx="760" cy="520" r="230" fill="#f4f2ea" filter="url(#soft)"/>` + glowAt(760, 520, 600, '#ffffff', .4)
+          + skyline(53, 1400, 0, 200, 500, '#7d8183', 50, 140) + fog(1100, 1500, '#c4c7c8', .4) + skyline(59, 1500, 0, 100, 300, '#3a3c3d', 60, 160) + `<rect x="-200" y="1480" width="${W + 400}" height="600" fill="#050505"/>`;
+        return o + person(380, 1480, .58, 1, stand({ nod: -.1 }), { eyes: true, hood: true, pack: true }).out + rain(t, 60, .2); },
+        [[ROOF - .3, { z: 1.15, y: 60 }], [G0, { z: 1, y: 0 }]]);
+      // 17 · 3 A M: rain, he sits against the parapet; lightning shows the city
+      shot(G0, FULL - .2, (t, lt) => FOGGY() + skyline(61, 1300, 0, 300, 900, '#55595b', 70, 200) + fog(900, 1600, '#9fa3a5', .4) + `<rect x="-200" y="1400" width="${W + 400}" height="140" fill="#0a0a0a"/>` + ground(1540)
+        + person(560, 1900, 1.1, 1, sit, { eyes: true, hood: true, pack: true }).out + rain(t, 240, .5, -6),
+        [[G0, { z: 1 }], [FULL - .2, { z: 1.08 }]], [[cue('night', 'Rain'), 'lightning']]);
+      // 18 · straight down: the street packed with heads, swaying
+      shot(FULL - .2, KN - .1, (t, lt) => { let o = `<rect x="-200" y="-200" width="${W + 400}" height="${H + 400}" fill="#5f6365"/>` + `<rect x="-200" y="-200" width="210" height="${H + 400}" fill="#1a1b1c"/><rect x="${W - 10}" y="-200" width="300" height="${H + 400}" fill="#1a1b1c"/>`;
+        for (let i = 0; i < 140; i++) { const x = 60 + (i * .618 % 1) * (W - 120), y = (i / 140) * (H + 100) - 50 + 30 * hash(i), sw = 8 * S(t * 1.4 + i);
+          o += `<ellipse cx="${f2(x + sw)}" cy="${f2(y)}" rx="34" ry="30" fill="#070707"/><path d="${P([[x + sw - 50, y + 10], [x + sw + 50, y + 10], [x + sw + 40, y + 40], [x + sw - 40, y + 40]])}" fill="#070707"/>`; }
+        return o + rain(t, 160, .3, 0); }, [[FULL - .2, { z: 1, rot: 0 }], [KN - .1, { z: 1.12, rot: 4 }]]);
+      // 19 · the knock: the door shudders; his head snaps round (eyes)
+      shot(KN - .1, V0, (t, lt) => { const kk = [.4, 1.0, 1.6].reduce((a, k) => a + (lt > k ? Math.exp(-(lt - k) * 10) : 0), 0); fx.shake = kk;
+        return FOGGY() + skyline(67, 1300, 0, 300, 800, '#64686a') + fog(900, 1600, '#a9adaf', .4) + ground(1600) + door(700, 1600, .7, { knock: kk * (Math.floor(t * 30) % 2 ? 1 : -1), leak: .8 })
+          + person(220, 1980, 1.1, lt > .5 ? 1 : -1, sit, { eyes: true, hood: true, pack: true }).out + rain(t, 200, .45); },
+        [[KN - .1, { z: 1 }], [V0, { z: 1.08 }]]);
+      // 20 · the voice: push in on the door; under it, the light — and two feet standing there
+      shot(V0, PL + .3, (t, lt, d) => { const fl = hash(Math.floor(t * 10)) > .85 ? .2 : 1;
+        return FOGGY() + fog(0, H, '#a9adaf', .3) + ground(1500) + door(W / 2, 1500, 1.2, { leak: 1, feet: 10 * S(lt * 2), bulb: fl }) + rain(t, 160, .4); },
+        [[V0, { z: 1, y: 0 }], [PL + .3, { z: 1.9, y: 520 }]]);
+      // 21 · his hand rises toward the bolt and stops
+      shot(PL + .3, T0, (t, lt, d) => { const k = ease(seg(lt, .2, d * .8));
+        let o = `<rect x="-200" y="-200" width="${W + 400}" height="${H + 400}" fill="#1a1a1a"/>` + glowAt(W / 2, 400, 900, '#ffb060', .35) + `<rect x="320" y="740" width="520" height="90" rx="20" fill="#3a3a3a"/><rect x="520" y="700" width="120" height="170" rx="14" fill="#555"/>`;
+        const hx = lerp(80, 470, k), hy = lerp(1900, 1000, k); o += lineSeg([hx - 260, hy + 700], [hx, hy], 150);
+        for (let f = 0; f < 4; f++) o += lineSeg([hx - 20 + f * 26, hy - 40], [hx + 10 + f * 30, hy - 170 + Math.abs(f - 1.5) * 20], 34);
+        return o + `<rect x="-200" y="-200" width="${W + 400}" height="${H + 400}" fill="url(#vig)"/>`; }, [[PL + .3, { z: 1 }], [T0, { z: 1.06 }]]);
+      // 22 · flash: her — behind the door, head-on: long hair, arms up, a bandage soaked red (the only red)
+      shot(T0, BIT + 2.4, (t, lt) => { const sx = 540, sy = 2240, k = 2.3;
+        return sky('#d6d0c8', '#a8a29a', '#5c5752') + fog(0, H, '#ffffff', .15) + front(sx, sy, k, .1 + lt * .3, { zombie: true, hair: true, seed: 3, col: '#070707' })
+          + `<g transform="rotate(-18 ${sx - 175} ${sy - 900})"><rect x="${sx - 215}" y="${sy - 960}" width="80" height="130" rx="18" fill="#ece6da"/><ellipse cx="${sx - 172}" cy="${sy - 890}" rx="26" ry="34" fill="#9e1018" filter="url(#soft)"/><ellipse cx="${sx - 172}" cy="${sy - 890}" rx="16" ry="22" fill="#7a0a10"/></g>`; },
+        [[T0, { z: 1.05, y: 0 }], [BIT + 2.4, { z: 1.15, y: 40 }]], [[T0, 'flash']]);
+      // 23 · the handle turns by itself; black on "door"
+      shot(BIT + 2.4, END, (t, lt) => { const t0 = DONT - BIT - 2.4, turn = ease(seg(lt, t0 - 1.6, t0 + .2));
+        return FOGGY() + ground(1600) + door(W / 2 - 100, 1600, 1, { handle: turn * .7, leak: 1, bulb: hash(Math.floor(t * 10)) > .85 ? .2 : 1 }) + rain(t, 120, .35); },
+        [[BIT + 2.4, { z: 2.6, x: 140, y: 280 }], [END, { z: 3.1, x: 160, y: 300 }]], [[DONT + .9, 'black']]);
+
+      const FX = [];   // [time, kind]: flashes and lightning are envelopes of time, evaluated per frame
+      // ---------- GSAP: camera keys per shot (hard cut to each shot's first key, eased between), flashes ----------
+      for (const sh of SHOTS) {
+        const ks = sh.camKeys.length ? sh.camKeys : [[sh.s, {}]];
+        camTL.set(cam, { x: 0, y: 0, z: 1, rot: 0, ...ks[0][1] }, sh.s);
+        for (let i = 1; i < ks.length; i++) camTL.to(cam, { ...ks[i][1], duration: Math.max(.05, ks[i][0] - ks[i - 1][0]), ease: 'sine.inOut' }, ks[i - 1][0]);
+        FX.push(...sh.fxKeys);
+      }
+
+      const DEFS = `<defs>
+        <radialGradient id="rg"><stop offset="0" stop-color="currentColor" stop-opacity="1"/><stop offset=".35" stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>
+        <radialGradient id="vig" cx=".5" cy=".5" r=".75"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".85"/></radialGradient>
+        <linearGradient id="wet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3f41" stop-opacity=".6"/><stop offset="1" stop-color="#050505" stop-opacity="0"/></linearGradient>
+        <filter id="glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter>
+        <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="SEED"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .22 0"/></filter>
+      </defs>`;
+      const stage = document.getElementById('stage');
+      function render() {
+        const t = clock._t, sh = SHOTS.find(s => t >= s.s && t < s.e) || SHOTS[SHOTS.length - 1];
+        fx.shake = 0; fx.red = 0; GID = 0; fx.flash = 0; fx.lightning = 0; fx.black = 0;
+        for (const [time, kind] of FX) { const d = t - time; if (d < 0) continue;
+          if (kind === 'flash' && d < .35) fx.flash = Math.max(fx.flash, Math.pow(1 - d / .35, 3));
+          if (kind === 'lightning' && d < .6) fx.lightning = Math.max(fx.lightning, 1 - Math.floor(d / .1) / 6);
+          if (kind === 'black') fx.black = Math.max(fx.black, clamp(d / .08)); }
+        const body = sh.draw(t, t - sh.s, sh.e - sh.s);
+        const sx = fx.shake ? (hash(Math.floor(t * 30)) - .5) * 30 * fx.shake : 0, sy = fx.shake ? (hash(Math.floor(t * 30) + 5) - .5) * 24 * fx.shake : 0;
+        const camT = `translate(${W / 2 + sx} ${H / 2 + sy}) rotate(${cam.rot}) scale(${cam.z}) translate(${-W / 2 + cam.x} ${-H / 2 + cam.y})`;
+        const over = (fx.red > 0 ? `<rect width="${W}" height="${H}" fill="#ff2a1a" opacity="${(fx.red * .35).toFixed(2)}" style="mix-blend-mode:screen"/>` : '')
+          + (fx.lightning > 0 ? `<rect width="${W}" height="${H}" fill="#f2f6ff" opacity="${(fx.lightning * (Math.floor(t * 30) % 2 ? .7 : .2)).toFixed(2)}"/>` : '')
+          + (fx.flash > 0 ? `<rect width="${W}" height="${H}" fill="#ffffff" opacity="${fx.flash.toFixed(2)}"/>` : '')
+          + `<rect width="${W}" height="${H}" fill="url(#vig)"/><rect width="${W}" height="${H}" filter="url(#grain)" opacity=".55"/>`
+          + (fx.black > 0 ? `<rect width="${W}" height="${H}" fill="#000" opacity="${fx.black.toFixed(2)}"/>` : '');
+        stage.innerHTML = DEFS.replace('SEED', String(Math.floor(t * 24) % 97)) + `<g transform="${camT}">${body}</g>` + over;
+      }
+      // seek() suppresses callbacks, so the frame is drawn from a setter: GSAP writes clock.t, the setter seeks the
+      // camera timeline to the same time and redraws
+      const clock = { _t: 0, get t() { return this._t; }, set t(v) { this._t = v; camTL.seek(v); render(); } };
+      tl.fromTo(clock, { t: 0 }, { t: END, duration: END, ease: 'none' }, 0);
+      window.__timelines['main'] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

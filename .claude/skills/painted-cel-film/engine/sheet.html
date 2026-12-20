@@ -1,0 +1,13 @@
+<!doctype html><html><body style="margin:0;background:#e9e1d2">
+<svg id="s" xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
+<script type="module">
+import { figure } from './rig.js';
+const run = ph => { const s = Math.sin(ph), c = Math.cos(ph); return { lHip: [.8 * s, .04], rHip: [-.8 * s, -.04], lKnee: .3 + 1.2 * Math.max(0, -c), rKnee: .3 + 1.2 * Math.max(0, c), lSh: [-.8 * s, .12], rSh: [.8 * s, -.12], lEl: 1.4, rEl: 1.4, spine: [.25, 0, 0] }; };
+let o = '';
+[0, .6, 1.57, 2.4, 3.14, -.8].forEach((yaw, i) => { o += figure({ x: 170 + i * 300, y: 560, s: 64, yaw, light: -1 }); });
+o += figure({ x: 260, y: 1040, s: 60, yaw: 1.57, pose: run(.6) }) + figure({ x: 620, y: 1040, s: 60, yaw: .6, pose: run(2.4) });
+o += figure({ x: 980, y: 1040, s: 60, yaw: .3, pose: { lHip: [1.5, .1], rHip: [1.4, -.1], lKnee: 2.4, rKnee: 2.3, drop: -1.5, spine: [.35, 0, 0], lSh: [.9, .2], rSh: [.9, -.2], lEl: 1.9, rEl: 1.9, head: [.4, 0] } });
+o += figure({ x: 1340, y: 1040, s: 60, yaw: -.4, pose: { rSh: [2.6, -.2], rEl: .3, lSh: [.1, .15], head: [-.25, -.3] }, expr: 'wide' });
+o += figure({ x: 1700, y: 1040, s: 60, yaw: 2.6, pose: { lSh: [3.0, .1], rSh: [2.9, -.1], lHip: [.6, 0], lKnee: 1.2, rHip: [-.2, 0] } });
+document.getElementById('s').innerHTML = o; window.done = true;
+</script></body></html>

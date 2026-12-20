@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Small, dependable ffmpeg recipes the skills share. Each prints the output path.
+set -euo pipefail
+cmd=${1:-help}; shift || true
+case "$cmd" in
+  probe)  ffprobe -v error -show_entries format=duration,size:stream=codec_type,width,height,r_frame_rate -of json "$1" ;;
+  sheet)  # sheet <video> [out.png] [cols] — 4xN grid of evenly spaced frames
+          in=$1; out=${2:-${1%.*}-sheet.jpg}; cols=${3:-4}
+          d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$in"); n=$((cols*4))
+          ffmpeg -nostdin -v error -y -i "$in" -vf "fps=$n/$d,scale=480:-2,tile=${cols}x4:padding=4:color=black" -frames:v 1 -q:v 4 "$out"; echo "$out" ;;
+  thumb)  # thumb <image> [out.png] — cover-crop to 1280x720
+          out=${2:-${1%.*}-1280.png}
+          ffmpeg -nostdin -v error -y -i "$1" -vf "scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720" "$out"; echo "$out" ;;
+  b64)    mime=$(file -b --mime-type "$1"); printf 'data:%s;base64,%s\n' "$mime" "$(base64 -w0 "$1")" ;;
+  concat) # concat <out> <in1> <in2> … — normalised concat filter (sizes/rates may differ)
+          out=$1; shift; args=(); f=""; i=0
+          for v in "$@"; do args+=(-i "$v"); f+="[$i:v]scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:-1:-1,setsar=1,fps=30,format=yuv420p[v$i];[$i:a]aformat=sample_rates=48000:channel_layouts=stereo[a$i];"; i=$((i+1)); done
+          for ((j=0;j<i;j++)); do f+="[v$j][a$j]"; done
+          ffmpeg -nostdin -v error -y "${args[@]}" -filter_complex "${f}concat=n=$i:v=1:a=1[v][a]" -map "[v]" -map "[a]" -c:v libx264 -crf 18 -c:a aac -b:a 192k "$out"; echo "$out" ;;
+  loud)   out=${2:-${1%.*}-loud.mp4}
+          ffmpeg -nostdin -v error -y -i "$1" -c:v copy -af loudnorm=I=-14:TP=-1:LRA=11 -c:a aac -b:a 192k "$out"; echo "$out" ;;
+  vcut)   # vcut <in> <start_s> <dur_s> [out] — 9:16 centre cut for Reels/Shorts teasers
+          out=${4:-${1%.*}-vert.mp4}
+          ffmpeg -nostdin -v error -y -ss "$2" -t "$3" -i "$1" -vf "crop=ih*9/16:ih,scale=1080:1920" -c:v libx264 -crf 18 -c:a aac "$out"; echo "$out" ;;
+  *) sed -n 1p "$(dirname "$0")/TOOL.md"; echo "sc media probe|sheet|thumb|b64|concat|loud|vcut …" ;;
+esac

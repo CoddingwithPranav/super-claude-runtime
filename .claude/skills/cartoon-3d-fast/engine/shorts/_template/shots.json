@@ -1,0 +1,535 @@
+{
+ "title": "What if every animal on Earth disappeared?",
+ "mood": "suspense",
+ "tail": 40,
+ "shots": [
+  {
+   "set": "street",
+   "spot": "crossing",
+   "cam": "push",
+   "mood": "suspense",
+   "cast": [
+    {
+     "who": "woman",
+     "pose": "hold",
+     "expr": "smile",
+     "x": 0.28,
+     "z": 0.1,
+     "look": [
+      -0.6,
+      0.2
+     ],
+     "then": {
+      "at": "vanished",
+      "expr": "shock",
+      "look": [
+       -0.8,
+       0.4
+      ]
+     }
+    },
+    {
+     "who": "kid",
+     "pose": "point",
+     "expr": "grin",
+     "x": -0.32,
+     "z": 0.8,
+     "then": {
+      "at": "vanished",
+      "expr": "shock",
+      "pose": "shock"
+     }
+    }
+   ],
+   "animals": [
+    {
+     "kind": "dog",
+     "x": -0.25,
+     "z": -0.5,
+     "out": "vanished",
+     "s": 1.1,
+     "col": "#c8894a"
+    },
+    {
+     "kind": "bird",
+     "fly": 1,
+     "n": 3,
+     "x": 0.1,
+     "y": 2.3,
+     "z": 1.0,
+     "spread": 1.2,
+     "s": 1.6,
+     "out": "vanished",
+     "outStagger": 2
+    },
+    {
+     "kind": "bird",
+     "x": 0.55,
+     "z": -0.4,
+     "s": 1.4,
+     "out": "vanished",
+     "face": -1
+    }
+   ],
+   "sfx": [
+    {
+     "at": "vanished",
+     "kind": "boom",
+     "gain": 1.0
+    }
+   ]
+  },
+  {
+   "set": "street",
+   "spot": "crossing",
+   "cam": "closeup",
+   "cast": [
+    {
+     "who": "woman",
+     "pose": "shock",
+     "expr": "shock",
+     "x": 0.0,
+     "z": 0.1,
+     "look": [
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  {
+   "set": "forest",
+   "spot": "meadow",
+   "cam": "orbit",
+   "mood": "unease",
+   "cast": [
+    {
+     "who": "kid",
+     "pose": "shrug",
+     "expr": "worried",
+     "x": 0.25,
+     "z": 0.6,
+     "look": [
+      -0.6,
+      0.0
+     ]
+    }
+   ],
+   "animals": [
+    {
+     "kind": "dog",
+     "x": -0.45,
+     "z": 0.3,
+     "out": "dogs"
+    },
+    {
+     "kind": "bird",
+     "fly": 1,
+     "n": 2,
+     "x": -0.2,
+     "y": 1.9,
+     "z": 0.8,
+     "spread": 1.0,
+     "s": 1.5,
+     "out": "birds",
+     "outStagger": 2
+    },
+    {
+     "kind": "bee",
+     "fly": 1,
+     "n": 3,
+     "x": 0.1,
+     "y": 0.8,
+     "z": -0.2,
+     "spread": 0.8,
+     "s": 1.4,
+     "circle": 0.2,
+     "out": "bees",
+     "outStagger": 2
+    },
+    {
+     "kind": "beetle",
+     "x": -0.05,
+     "z": -0.6,
+     "s": 1.6,
+     "out": "ant"
+    }
+   ]
+  },
+  {
+   "set": "forest",
+   "spot": "farm",
+   "cam": "crane",
+   "label": "1 HOUR LATER",
+   "cast": [
+    {
+     "who": "farmer",
+     "pose": "shrug",
+     "expr": "worried",
+     "x": 0.0,
+     "z": 0.0,
+     "look": [
+      0.5,
+      0
+     ]
+    }
+   ],
+   "fx": [
+    {
+     "kind": "wind",
+     "x": 0.6,
+     "z": 1.0,
+     "y": 1.2,
+     "loop": 22,
+     "size": 1.8
+    }
+   ]
+  },
+  {
+   "set": "forest",
+   "spot": "farm",
+   "cam": "pan",
+   "cast": [
+    {
+     "who": "farmer",
+     "pose": "think",
+     "expr": "sad",
+     "x": 0.35,
+     "z": -0.2,
+     "look": [
+      -0.8,
+      0
+     ]
+    }
+   ],
+   "animals": [
+    {
+     "kind": "cow",
+     "x": -0.7,
+     "z": 1.4,
+     "face": 1,
+     "in": "cows",
+     "out": "gone",
+     "s": 1.2
+    },
+    {
+     "kind": "cow",
+     "x": 0.5,
+     "z": 2.6,
+     "face": -1,
+     "in": "cows",
+     "out": "gone",
+     "s": 1.2
+    },
+    {
+     "kind": "chicken",
+     "n": 4,
+     "x": -0.55,
+     "z": 0.4,
+     "spread": 0.9,
+     "in": "chickens",
+     "stagger": 2,
+     "out": "gone",
+     "outStagger": 2,
+     "walk": 0.1
+    }
+   ]
+  },
+  {
+   "set": "forest",
+   "spot": "meadow",
+   "cam": "push",
+   "light": "golden",
+   "mood": "hope",
+   "cast": [
+    {
+     "who": "woman",
+     "pose": "breathe",
+     "expr": "asleep",
+     "x": 0.0,
+     "z": 0.0,
+     "then": {
+      "at": "breathe",
+      "expr": "smile"
+     }
+    }
+   ],
+   "fx": [
+    {
+     "kind": "pollen",
+     "x": 0.2,
+     "z": 0.5,
+     "y": 1.3,
+     "loop": 60,
+     "size": 2.0
+    }
+   ]
+  },
+  {
+   "set": "forest",
+   "spot": "trees",
+   "cam": "crane",
+   "light": "golden",
+   "cast": [
+    {
+     "who": "scientist",
+     "pose": "point",
+     "expr": "smile",
+     "x": 0.25,
+     "z": 0.0,
+     "look": [
+      0.6,
+      -0.8
+     ]
+    }
+   ],
+   "fx": [
+    {
+     "kind": "sparkle",
+     "x": -0.6,
+     "z": 2.0,
+     "y": 3.0,
+     "loop": 30,
+     "size": 2.0
+    },
+    {
+     "kind": "sparkle",
+     "x": 0.8,
+     "z": 3.5,
+     "y": 4.0,
+     "loop": 36,
+     "size": 2.4
+    }
+   ]
+  },
+  {
+   "set": "forest",
+   "spot": "flowers",
+   "cam": "push",
+   "label": "1 WEEK LATER",
+   "mood": "alone",
+   "state": {
+    "wilt": 0.35
+   }
+  },
+  {
+   "set": "forest",
+   "spot": "meadow",
+   "cam": "orbit",
+   "state": {
+    "wilt": 0.55
+   },
+   "cast": [
+    {
+     "who": "scientist",
+     "pose": "holdUp",
+     "expr": "worried",
+     "x": 0.05,
+     "z": 0.0,
+     "prop": {
+      "kind": "sign",
+      "text": "9 in 10",
+      "hand": "R",
+      "size": 58
+     }
+    }
+   ]
+  },
+  {
+   "set": "supermarket",
+   "spot": "produce",
+   "cam": "pan",
+   "mood": "unease",
+   "cast": [
+    {
+     "who": "shopper",
+     "pose": "hold",
+     "expr": "smile",
+     "x": 0.0,
+     "z": 0.0,
+     "look": [
+      -0.5,
+      0.6
+     ],
+     "prop": {
+      "kind": "bag",
+      "hand": "R"
+     },
+     "then": {
+      "at": "chocolate",
+      "expr": "worried"
+     }
+    }
+   ]
+  },
+  {
+   "set": "supermarket",
+   "spot": "produce",
+   "cam": "shake",
+   "state": {
+    "produce": 1
+   },
+   "then": {
+    "at": "stop",
+    "state": {
+     "produce": 0
+    }
+   },
+   "cast": [
+    {
+     "who": "shopper",
+     "pose": "shock",
+     "expr": "shock",
+     "x": 0.0,
+     "z": 0.0
+    }
+   ],
+   "fx": [
+    {
+     "kind": "poof",
+     "at": "stop",
+     "x": -0.5,
+     "z": -2.4,
+     "y": 1.0,
+     "size": 1.4,
+     "dur": 16,
+     "sfx": "poof"
+    },
+    {
+     "kind": "poof",
+     "at": "stop",
+     "x": 0.6,
+     "z": -2.8,
+     "y": 1.1,
+     "size": 1.4,
+     "dur": 16
+    }
+   ]
+  },
+  {
+   "set": "supermarket",
+   "spot": "wide",
+   "cam": "pull",
+   "label": "1 YEAR LATER",
+   "light": "bleak",
+   "mood": "grief",
+   "state": {
+    "stock": "grain",
+    "produce": 0
+   },
+   "cast": [
+    {
+     "who": "shopper",
+     "pose": "hold",
+     "expr": "sad",
+     "x": 0.0,
+     "z": 0.0,
+     "prop": {
+      "kind": "bag",
+      "hand": "R"
+     }
+    }
+   ]
+  },
+  {
+   "set": "forest",
+   "spot": "field",
+   "cam": "pan",
+   "light": "golden",
+   "mood": "resolve",
+   "cast": [
+    {
+     "who": "farmer",
+     "pose": "hip",
+     "expr": "smile",
+     "x": 0.2,
+     "z": 0.0,
+     "look": [
+      -0.5,
+      -0.3
+     ]
+    }
+   ],
+   "fx": [
+    {
+     "kind": "wind",
+     "x": -0.4,
+     "z": 1.5,
+     "y": 1.3,
+     "loop": 20,
+     "size": 2.2
+    },
+    {
+     "kind": "wind",
+     "x": 0.7,
+     "z": 3.0,
+     "y": 1.6,
+     "loop": 26,
+     "size": 2.6
+    }
+   ]
+  },
+  {
+   "set": "forest",
+   "spot": "floor",
+   "cam": "push",
+   "light": "day",
+   "mood": "alone",
+   "state": {
+    "leaves": 0.3
+   },
+   "animals": [
+    {
+     "kind": "worm",
+     "x": -0.2,
+     "z": 0.4,
+     "s": 1.6,
+     "out": "worms"
+    },
+    {
+     "kind": "beetle",
+     "x": 0.25,
+     "z": 0.6,
+     "s": 1.6,
+     "out": "beetles"
+    }
+   ],
+   "fx": [
+    {
+     "kind": "leaves",
+     "x": 0.0,
+     "z": 0.6,
+     "y": 1.2,
+     "loop": 40,
+     "size": 2.4
+    }
+   ]
+  },
+  {
+   "set": "street",
+   "spot": "crossing",
+   "cam": {
+    "move": "push",
+    "dist": 0.85
+   },
+   "light": "day",
+   "mood": "hope",
+   "cast": [
+    {
+     "who": "woman",
+     "pose": "shrug",
+     "expr": "o",
+     "x": 0.28,
+     "z": 0.1
+    },
+    {
+     "who": "kid",
+     "pose": "think",
+     "expr": "squint",
+     "x": -0.32,
+     "z": 0.6
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1 @@
+{ "name": "zero-night-hf", "private": true, "type": "module", "dependencies": { "hyperframes": "0.8.227", "gsap": "3.13.0" } }

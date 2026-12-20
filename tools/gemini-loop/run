@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+"""sc gemini-loop — let Gemini 4 Carbon (gateway /gemini/v1/agent) work as an agent on a code folder, so Claude
+only reads one summary line per round instead of the code, the errors and the frames.
+
+  sc gemini-loop fix    --state S --dir D --check "<cmd>" [--match RE] [--rounds 4]
+      run <cmd>; send the error lines that match RE plus the full files they name to Carbon; write back the
+      files it returns; repeat until the check is clean or the rounds run out. Exit 0 = clean.
+  sc gemini-loop review --state S --dir D --images a.jpg [b.jpg ...] [--brief "..."] [--apply]
+      Carbon looks at the stills against its own look bible and story, prints SCORE + at most 6 issues;
+      with --apply it also returns corrected files, which are written.
+  sc gemini-loop ask    --state S [--dir D --files a.ts b.ts] [--images ...] --prompt "..." [--out FILE] [--apply]
+
+State S is a JSON file {account, conversation}: the Carbon conversation that holds the project's context
+(create it from the first /v1/agent reply). Files go both ways in this block format:
+  === FILE: <path relative to --dir> ===
+  <full file>
+  === END ===
+Nothing is printed except summaries; the full Carbon replies are kept next to the state file (S.<n>.txt).
+"""
+import argparse, base64, json, re, subprocess, sys, time
+from pathlib import Path
+
+# END is optional: Carbon sometimes drops the last marker; a cut-off file is caught by the next check.
+BLOCK = re.compile(r"=== FILE: (\S+) ===\n(.*?)(?:\n=== END ===|(?=\n=== FILE: )|\Z)", re.S)
+FORMAT = ("Return ONLY the files you change, each COMPLETE (no placeholders, no '...'), in exactly this format:\n"
+          "=== FILE: <name> ===\n<code>\n=== END ===\n"
+          "Gemini drops replies longer than ~25k characters, so split big changes into PARTS: end a reply with the "
+          "line MORE and I will answer 'next'; end the last part with the line ALL DONE.")
+PARTS = 10  # at most this many 'next' turns per --apply request
+
+
+def agent(state_path: Path, prompt: str, images: list[Path] | None = None, effort: str = "extended",
+          account: str | None = None) -> str:
+    # A missing state file starts a new Carbon conversation (and creates the file from its reply).
+    state = json.loads(state_path.read_text()) if state_path.exists() else {}
+    body = {"prompt": prompt, "effort": effort, "role": "none"}
+    if state.get("conversation"):
+        body.update(account=state["account"], conversation=state["conversation"])
+    elif account:
+        body["account"] = account  # pin a new conversation to a chosen account
+    if images:
+        body["images"] = ["data:image/jpeg;base64," + base64.b64encode(p.read_bytes()).decode() for p in images]
+    req = state_path.with_suffix(".req.json")
+    req.write_text(json.dumps(body))
+    t0 = time.time()
+    # As a job: a from-scratch Extended turn can outlast the 20 min `sc gw` holds a connection.
+    out = subprocess.run(["sc", "gw", "POST", "/gemini/v1/agent/jobs", f"@{req}"], capture_output=True, text=True)
+    req.unlink(missing_ok=True)
+    if out.returncode:
+        sys.exit(f"gemini-loop: gateway error: {out.stdout[-600:]} {out.stderr[-300:]}")
+    path = f"/gemini/v1/agent/jobs/{json.loads(out.stdout)['id']}"
+    subprocess.run(["sc", "gw", "wait", path, "7200"], capture_output=True, text=True)
+    job = json.loads(subprocess.run(["sc", "gw", "GET", path], capture_output=True, text=True).stdout)
+    if job.get("status") != "completed":
+        sys.exit(f"gemini-loop: carbon job {job.get('status')}: {str(job.get('error'))[:600]}")
+    reply = job["result"]
+    state["conversation"] = reply["conversation"]
+    state["account"] = reply["account"]
+    state["turns"] = state.get("turns", 0) + 1
+    state_path.write_text(json.dumps(state, indent=1))
+    log = state_path.with_name(f"{state_path.stem}.{state['turns']}.txt")
+    log.write_text(reply["text"])
+    print(f"  carbon turn {state['turns']}: {time.time() - t0:.0f} s, {len(reply['text'])} chars -> {log.name}")
+    return reply["text"]
+
+
+# The Gemini web app turns bare URLs and e-mails in its answer into markdown links: `[x](x)` / `[x](mailto:x)`.
+MDLINK = re.compile(r"\[([^\]\n]+)\]\(((?:https?://|mailto:)[^)\s]+)\)")
+
+
+def unlink(code: str) -> str:
+    """Undo Gemini's auto-linking inside code: only links whose target is a URL/mailto made from the label."""
+    def back(m: re.Match) -> str:
+        label, target = m.group(1), m.group(2).removeprefix("mailto:")
+        return label if target.rstrip("/").startswith(label.rstrip("/")) or label.startswith(target.rstrip("/")) else m.group(0)
+    return MDLINK.sub(back, code)
+
+
+def apply_files(text: str, root: Path) -> list[str]:
+    written = []
+    for name, code in BLOCK.findall(text):
+        code = re.sub(r"^```\w*\n|\n?```\s*$", "", code.strip())
+        code = unlink(code)
+        target = (root / name).resolve()
+        if root.resolve() not in target.parents:
+            print(f"  skipped {name}: outside {root}")
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(code + "\n")
+        written.append(f"{name}({code.count(chr(10)) + 1})")
+    return written
+
+
+def files_block(root: Path, names) -> str:
+    return "\n".join(f"=== FILE: {n} ===\n{(root / n).read_text()}\n=== END ===" for n in names if (root / n).exists())
+
+
+def apply_parts(state: Path, text: str, root: Path, effort: str) -> list[str]:
+    """Write the files of a reply, then keep answering 'next' while Carbon ends a part with MORE."""
+    wrote = apply_files(text, root)
+    for _ in range(PARTS):
+        tail = text.strip().splitlines()[-1].strip() if text.strip() else ""
+        if tail != "MORE":
+            break
+        text = agent(state, "next", effort=effort)
+        wrote += apply_files(text, root)
+    return wrote
+
+
+def summary_line(text: str) -> str:
+    head = BLOCK.split(text)[0].strip().splitlines()
+    return " | ".join(l.strip() for l in head[:8] if l.strip())[:900]
+
+
+def resolve(root: Path, mention: str) -> str | None:
+    """A file named in an error, as a path relative to root (absolute, relative, or a bare name)."""
+    path = Path(mention)
+    for cand in ([path] if path.is_absolute() else [root / path, root / path.name]):
+        try:
+            cand = cand.resolve()
+            if cand.is_file() and root.resolve() in cand.parents:
+                return str(cand.relative_to(root.resolve()))
+        except OSError:
+            pass
+    return None
+
+
+def cmd_fix(a):
+    root = Path(a.dir)
+    match = re.compile(a.match) if a.match else None
+    for rnd in range(1, a.rounds + 1):
+        run = subprocess.run(a.check, shell=True, capture_output=True, text=True, cwd=a.cwd)
+        lines = [l for l in (run.stdout + run.stderr).splitlines() if l.strip() and (not match or match.search(l))]
+        errs = [l for l in lines if re.search(r"error|Error|ERR", l)]
+        if run.returncode and not a.match:
+            errs = lines[-80:]  # a crash: the whole traceback, not just its last line
+        if not errs and not run.returncode:
+            print(f"round {rnd}: check clean")
+            return 0
+        errs = errs or lines[-80:] or [f"exit code {run.returncode}, no output"]
+        named = sorted({rel for rel in (resolve(root, m) for m in re.findall(r"([\w./-]+\.(?:tsx?|jsx?|py|mjs))", "\n".join(errs))) if rel})
+        print(f"round {rnd}: {len(errs)} error lines in {', '.join(named) or '?'}")
+        prompt = (f"The check `{a.check}` fails. Fix the cause (not by deleting features or adding `any`/ts-ignore).\n"
+                  f"Errors (first 80):\n" + "\n".join(errs[:80]) + "\n\nCurrent files:\n" + files_block(root, named)
+                  + "\n\nFirst line: one-sentence summary of the fix. " + FORMAT)
+        wrote = apply_parts(Path(a.state), agent(Path(a.state), prompt, effort=a.effort), root, a.effort)
+        print(f"  wrote {', '.join(wrote) or 'nothing'}")
+        if not wrote:
+            return 2
+    run = subprocess.run(a.check, shell=True, capture_output=True, text=True, cwd=a.cwd)
+    left = [l for l in (run.stdout + run.stderr).splitlines() if (not match or match.search(l)) and "error" in l]
+    print(f"after {a.rounds} rounds: {len(left)} error lines left")
+    return 0 if not left else 1
+
+
+def cmd_review(a):
+    root = Path(a.dir)
+    skip = {"node_modules", "frames", "out", "stills", ".git"}
+    names = sorted(str(p.relative_to(root)) for p in root.rglob("*")
+                   if p.suffix in (".ts", ".tsx", ".js", ".mjs", ".py", ".sh") and not skip & set(p.relative_to(root).parts))
+    prompt = ("These are stills rendered from the current code (in order). Judge them as a strict art director "
+              "against your own LOOK BIBLE, WORLD LAYOUT, CAST and SHOTS. " + (a.brief or "") +
+              "\nFirst lines exactly: `SCORE: <0-10>` then at most 6 lines `- <frame/shot>: <problem> -> <fix>`, "
+              "most important first. Be honest; broken or empty frames score low.")
+    if a.apply:
+        prompt += "\nThen fix those problems in the code. Current files:\n" + files_block(root, names) + "\n" + FORMAT
+    text = agent(Path(a.state), prompt, [Path(p) for p in a.images], effort=a.effort)
+    print(summary_line(text))
+    if a.apply:
+        print(f"  wrote {', '.join(apply_parts(Path(a.state), text, root, a.effort)) or 'nothing'}")
+    return 0
+
+
+def cmd_ask(a):
+    root = Path(a.dir) if a.dir else None
+    prompt = a.prompt + (("\n\nCurrent files:\n" + files_block(root, a.files)) if root and a.files else "")
+    if a.apply:
+        prompt += "\n" + FORMAT
+    text = agent(Path(a.state), prompt, [Path(p) for p in a.images or []], effort=a.effort, account=a.account)
+    if a.out:
+        Path(a.out).write_text(text)
+    print(summary_line(text))
+    if a.apply and root:
+        print(f"  wrote {', '.join(apply_parts(Path(a.state), text, root, a.effort)) or 'nothing'}")
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="sc gemini-loop", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for name in ("fix", "review", "ask"):
+        p = sub.add_parser(name)
+        p.add_argument("--state", required=True)
+        p.add_argument("--effort", default="extended", choices=["standard", "extended"])
+        p.add_argument("--dir", required=name != "ask")
+        if name == "fix":
+            p.add_argument("--check", required=True)
+            p.add_argument("--cwd", default=None)
+            p.add_argument("--match", default=None)
+            p.add_argument("--rounds", type=int, default=4)
+        else:
+            p.add_argument("--images", nargs="*", default=[])
+            p.add_argument("--apply", action="store_true")
+        if name == "review":
+            p.add_argument("--brief", default="")
+        if name == "ask":
+            p.add_argument("--prompt", required=True)
+            p.add_argument("--files", nargs="*", default=[])
+            p.add_argument("--out", default=None)
+            p.add_argument("--account", default=None, help="pin a NEW conversation to this gateway account id")
+    a = ap.parse_args()
+    sys.exit({"fix": cmd_fix, "review": cmd_review, "ask": cmd_ask}[a.cmd](a))
+
+
+if __name__ == "__main__":
+    main()

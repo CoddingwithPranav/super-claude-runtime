@@ -1,0 +1,13 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Moss Keeper — scene</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+import { createFilm as createScene } from './film.js';
+const q = new URLSearchParams(location.search);
+const W = +(q.get('w') || 1920), H = +(q.get('h') || 1040);
+const c = document.getElementById('c'); c.width = W; c.height = H;
+const scene = createScene(c);
+window.reconstruction = { ready: true, seek: t => scene.draw(t), duration: scene.duration, shots: scene.shots };
+if (!q.has('w')) { const t0 = performance.now(); (function loop() { scene.draw(((performance.now() - t0) / 1000) % scene.duration); requestAnimationFrame(loop); })(); }
+</script></body></html>

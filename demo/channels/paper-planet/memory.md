@@ -1,0 +1,3 @@
+- Questions as hooks beat statements (+9 points view %).
+- Space topics outperform weather topics 2:1.
+- 30-35 s is the sweet spot so far.

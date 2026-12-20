@@ -1,0 +1,12 @@
+<!doctype html><html><body style="margin:0;background:#2a2238">
+<svg id="s" xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
+<script type="module">
+import { portrait, DEV, PRIYA, DEAD } from './rig.js';
+let o = '';
+const ex = ['neutral', 'wide', 'narrow', 'sad'];
+ex.forEach((e, i) => { o += portrait({ x: 240 + i * 480, y: 440, s: 300, yaw: [-.3, 0, .35, -.15][i], expr: e, rimCol: '#ffb27a', wet: i === 1, id: i }); });
+o += portrait({ x: 400, y: 1000, s: 300, yaw: .25, pal: PRIYA, expr: 'neutral', id: 10, look: [-.3, 0] });
+o += portrait({ x: 960, y: 1000, s: 300, yaw: -.2, pal: { ...PRIYA, ...DEAD, longHair: true, bow: '#e8698c', top: '#b08a3c' }, expr: 'open', id: 11 });
+o += portrait({ x: 1520, y: 1000, s: 300, yaw: .1, pal: DEAD, expr: 'open', id: 12 });
+document.getElementById('s').innerHTML = o; window.done = true;
+</script></body></html>

@@ -1,0 +1,30 @@
+// node render.mjs stills 1,2,3 outdir | node render.mjs video out.mp4 [fps] [from] [to]
+import { chromium } from 'playwright';
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process';
+const ROOT = path.dirname(new URL(import.meta.url).pathname);
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.ttf': 'font/ttf' };
+const server = http.createServer((req, res) => { const p = path.resolve(ROOT, '.' + path.posix.normalize('/' + decodeURIComponent(req.url.split('?')[0])));
+  if (!p.startsWith(ROOT + path.sep)) { res.writeHead(403); res.end(); return; } fs.readFile(p, (er, d) => { if (er) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream' }); res.end(d); }); });
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+// the laptop's RTX 3050 is a PRIME-offload GPU: without these the browser silently renders WebGL in software
+process.env.__NV_PRIME_RENDER_OFFLOAD = '1'; process.env.__GLX_VENDOR_LIBRARY_NAME = 'nvidia';
+process.env.__EGL_VENDOR_LIBRARY_FILENAMES = '/usr/share/glvnd/egl_vendor.d/10_nvidia.json';
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=gl-egl', '--enable-gpu-rasterization', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
+page.on('console', m => { if (m.type() === 'error') console.log('[page]', m.text().slice(0, 300)); });
+page.on('pageerror', er => { console.log('[pageerror]', er.message); process.exit(1); });
+await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
+await page.waitForFunction(() => window.READY === true, null, { timeout: 120000 });
+const shot = () => page.screenshot({ clip: { x: 0, y: 0, width: 1080, height: 1920 }, type: 'png' });
+const [mode, a, b, c, d] = process.argv.slice(2);
+if (mode === 'stills') {
+  fs.mkdirSync(b, { recursive: true });
+  for (const t of a.split(',').map(Number)) { const t0 = Date.now(); const i = await page.evaluate(t => window.render(t), t); fs.writeFileSync(path.join(b, `t_${t.toFixed(2)}.png`), await shot()); console.log('still', t, 'shot', i, Date.now() - t0, 'ms'); }
+} else {
+  const fps = Number(b || 30), dur = await page.evaluate(() => window.DURATION), from = Number(c || 0), to = Math.min(Number(d || dur), dur);
+  const ff = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', a], { stdio: ['pipe', 'inherit', 'inherit'] });
+  const T0 = Date.now(), n0 = Math.round(from * fps), n1 = Math.floor(to * fps);
+  for (let n = n0; n < n1; n++) { await page.evaluate(t => window.render(t), n / fps); const buf = await shot(); if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r)); if (n % 30 === 0) console.log(`frame ${n}/${n1} ${((Date.now() - T0) / (n - n0 + 1)).toFixed(0)} ms/frame`); }
+  ff.stdin.end(); await new Promise(r => ff.on('close', r));
+}
+await browser.close(); server.close();

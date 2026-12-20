@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# sc cover [skill ...] — draw signage covers (cover.svg) for the given skills, or for every skill without an example.
+# Pictogram per skill: edit MAP/TAG in cover.py (unknown skills get the "prompt" pictogram).
+exec python3 "$(dirname "$0")/cover.py" "$@"

@@ -1,0 +1,13 @@
+node_modules
+frames/
+stills/
+out/
+audio/lib/VSCO-2-CE-master/
+audio/lib/SalamanderGrandPiano-master/
+audio/lib/rec/*.ogg
+audio/lib/rec/*.oga
+audio/lib/rec/*.flac
+audio/build/
+audio/docker/build.log
+audio/lib/dl.log
+*.wav

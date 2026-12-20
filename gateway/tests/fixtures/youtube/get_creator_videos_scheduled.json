@@ -1,0 +1,142 @@
+{
+ "_captured": "2026-11-13 creator/get_creator_videos, Night Channel: demoVid0004 scheduled public (Studio list: 'Scheduled'), demoVid0007 public",
+ "response": {
+  "videos": [
+   {
+    "alteredContentSettings": {
+     "creatorDisclosedHasAlteredContent": "VIDEO_HAS_ALTERED_CONTENT_NO"
+    },
+    "audienceRestriction": {
+     "effectiveRating": "VIDEO_TARGETED_AUDIENCE_ALL",
+     "imposer": "VIDEO_TARGETED_AUDIENCE_IMPOSER_SELF",
+     "overrideEnabled": true,
+     "selfRating": "VIDEO_TARGETED_AUDIENCE_ALL",
+     "systemRating": "VIDEO_TARGETED_AUDIENCE_UNKNOWN"
+    },
+    "channelId": "UCdemochannel05xxxxxxxxx",
+    "contentType": "CREATOR_CONTENT_TYPE_VIDEO_ON_DEMAND",
+    "draftStatus": "DRAFT_STATUS_NONE",
+    "inlineEditProcessingStatus": "VIDEO_PROCESSING_STATUS_UNEDITED",
+    "isPaygated": false,
+    "lengthSeconds": "603",
+    "mfkSettings": {
+     "effectiveMfk": "VIDEO_MADE_FOR_KIDS_NOT_MFK",
+     "imposer": "VIDEO_MADE_FOR_KIDS_IMPOSER_SELF",
+     "mfkByCreator": "VIDEO_MADE_FOR_KIDS_NOT_MFK",
+     "mfkWithoutCreatorInput": "VIDEO_MADE_FOR_KIDS_UNKNOWN",
+     "overrideEnabled": true
+    },
+    "origin": "VIDEO_ORIGIN_UPLOAD",
+    "privacy": "VIDEO_PRIVACY_PRIVATE",
+    "privateShare": {},
+    "publicMetrics": {
+     "commentCount": "0",
+     "externalViewCount": "0",
+     "likeCount": "0"
+    },
+    "publicShorts": {
+     "isShortsRenderable": false
+    },
+    "responseStatus": {
+     "statusCode": "CREATOR_ENTITY_STATUS_OK"
+    },
+    "scheduledPublishingDetails": {
+     "scheduledPublishings": [
+      {
+       "action": "SCHEDULED_PUBLISHING_ACTION_SET_PUBLIC",
+       "scheduledTimeSeconds": "1794533400",
+       "status": "SCHEDULED_PUBLISHING_STATUS_SCHEDULED"
+      }
+     ]
+    },
+    "shareUrl": "https://youtu.be/demoVid0004",
+    "shorts": {
+     "isShortsRenderable": false
+    },
+    "sponsorsOnly": {
+     "isSponsorsOnly": false,
+     "minTierRankId": ""
+    },
+    "status": "VIDEO_STATUS_PROCESSED",
+    "statusDetails": {},
+    "timeCreatedSeconds": "1794435815",
+    "timePublishedSeconds": "0",
+    "title": "A Hundred Days in a Strange Forest (Story Short)",
+    "unlistedExpired": false,
+    "videoDurationMs": 602033,
+    "videoId": "demoVid0004",
+    "visibility": {
+     "effectiveStatus": "VIDEO_VISIBILITY_STATUS_USER_CONFIG",
+     "effectiveVisibility": "VIDEO_EFFECTIVE_VISIBILITY_USER_CONFIG",
+     "userInflictedVisibility": "VIDEO_USER_INFLICTED_VISIBILITY_UNSPECIFIED",
+     "userSetVisibility": "VIDEO_USER_SET_VISIBILITY_SCHEDULED"
+    },
+    "watchUrl": "https://www.youtube.com/watch?v=demoVid0004"
+   },
+   {
+    "alteredContentSettings": {
+     "creatorDisclosedHasAlteredContent": "VIDEO_HAS_ALTERED_CONTENT_YES"
+    },
+    "audienceRestriction": {
+     "effectiveRating": "VIDEO_TARGETED_AUDIENCE_ALL",
+     "imposer": "VIDEO_TARGETED_AUDIENCE_IMPOSER_SELF",
+     "overrideEnabled": true,
+     "selfRating": "VIDEO_TARGETED_AUDIENCE_ALL",
+     "systemRating": "VIDEO_TARGETED_AUDIENCE_UNKNOWN"
+    },
+    "channelId": "UCdemochannel05xxxxxxxxx",
+    "contentType": "CREATOR_CONTENT_TYPE_VIDEO_ON_DEMAND",
+    "draftStatus": "DRAFT_STATUS_NONE",
+    "inlineEditProcessingStatus": "VIDEO_PROCESSING_STATUS_UNEDITED",
+    "isPaygated": false,
+    "lengthSeconds": "319",
+    "mfkSettings": {
+     "effectiveMfk": "VIDEO_MADE_FOR_KIDS_NOT_MFK",
+     "imposer": "VIDEO_MADE_FOR_KIDS_IMPOSER_SELF",
+     "mfkByCreator": "VIDEO_MADE_FOR_KIDS_NOT_MFK",
+     "mfkWithoutCreatorInput": "VIDEO_MADE_FOR_KIDS_UNKNOWN",
+     "overrideEnabled": true
+    },
+    "origin": "VIDEO_ORIGIN_UPLOAD",
+    "privacy": "VIDEO_PRIVACY_PUBLIC",
+    "privateShare": {},
+    "publicMetrics": {
+     "commentCount": "0",
+     "externalViewCount": "0",
+     "likeCount": "0"
+    },
+    "publicShorts": {
+     "isShortsRenderable": false
+    },
+    "responseStatus": {
+     "statusCode": "CREATOR_ENTITY_STATUS_OK"
+    },
+    "shareUrl": "https://youtu.be/demoVid0007",
+    "shorts": {
+     "isShortsRenderable": false
+    },
+    "sponsorsOnly": {
+     "isSponsorsOnly": false,
+     "minTierRankId": ""
+    },
+    "status": "VIDEO_STATUS_PROCESSED",
+    "statusDetails": {
+     "feedbackServiceContinuationToken": "mpTPtAJOCkYKN2lubmVydHViZV9zdHVkaW86QjZFNkFEOTgtNzdDMy00NUE3LUE2QzItRjYzMDRCQTk5Njg1OjASC3JPUGNxeEpEZFc0GgRtQUVB"
+    },
+    "timeCreatedSeconds": "1794502570",
+    "timePublishedSeconds": "1794503284",
+    "title": "The Lighthouse at the End of the Map",
+    "unlistedExpired": false,
+    "videoDurationMs": 318933,
+    "videoId": "demoVid0007",
+    "visibility": {
+     "effectiveStatus": "VIDEO_VISIBILITY_STATUS_USER_CONFIG",
+     "effectiveVisibility": "VIDEO_EFFECTIVE_VISIBILITY_USER_CONFIG",
+     "userInflictedVisibility": "VIDEO_USER_INFLICTED_VISIBILITY_UNSPECIFIED",
+     "userSetVisibility": "VIDEO_USER_SET_VISIBILITY_PUBLIC"
+    },
+    "watchUrl": "https://www.youtube.com/watch?v=demoVid0007"
+   }
+  ]
+ }
+}

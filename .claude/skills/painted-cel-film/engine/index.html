@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <!-- ZERO NIGHT · Z3 — a painted film as one HyperFrames composition. Baked paint layers on a parallax camera, the cast
+         drawn by a 2.5D rig every frame, a pixel-art memory on a canvas. GSAP's root timeline is the clock. -->
+    <script src="assets/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: Cinzel; src: url(assets/Cinzel.ttf); }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+      #root { width: 100%; height: 100%; position: relative; }
+      svg, canvas { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+      #px { image-rendering: pixelated; display: none; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="92" data-width="1080" data-height="1920">
+      <div id="film" class="clip" data-start="0" data-duration="92" data-track-index="0" data-layout-allow-overflow>
+        <svg id="stage" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"><defs>
+  <filter id="paper" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" seed="7"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .45  0 0 0 0 .4  0 0 0 .55 0"/></filter>
+  <filter id="brush" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="9"/></filter>
+  <filter id="paint" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".012 .05" numOctaves="3" seed="11" result="n"/><feColorMatrix in="n" values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .5 -.1"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+  <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="18"/></filter>
+  <filter id="softer" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="50"/></filter>
+  <filter id="glow" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs><defs id="dyndefs"></defs><rect width="1080" height="1920" fill="#000"/><g id="world"><g id="L_sky_dusk" style="display:none"><image href="assets/layers/sky_dusk.png" x="-270" y="-480" width="1620" height="2880" preserveAspectRatio="none"/></g><g id="L_far_dusk" style="display:none"><image href="assets/layers/far_dusk.png" x="-270" y="-480" width="1620" height="2880" preserveAspectRatio="none"/></g><g id="L_mid_dusk" style="display:none"><image href="assets/layers/mid_dusk.png" x="-270" y="-480" width="1620" height="2880" preserveAspectRatio="none"/></g><g id="L_near_dusk" style="display:none"><image href="assets/layers/near_dusk.png" x="-270" y="-480" width="1620" height="2880" preserveAspectRatio="none"/></g><g id="L_roof_dusk" style="display:none"><image href="assets/layers/roof_dusk.png" x="-270" y="-480" width="1620" height="2880" preserveAspectRatio="none"/></g><g id="L_sky_night" style="display:none"><image href="assets/layers/sky_night.png" x="-270" y="-480" width="1620" height="2880" preserveAspectRatio="none"/></g><g id="L_far_night" style="display:none"><image href="assets/layers/far_night.png" x="-270" y="-480" width="1620" height="2880" preserveAspectRatio="none"/></g><g id="L_mid_night" style="display:none"><image href="assets/layers/mid_night.png" x="-270" y="-480" width="1620" height="2880" preserveAspectRatio="none"/></g><g id="L_near_night" style="display:none"><image href="assets/layers/near_night.png" x="-270" y="-480" width="1620" height="2880" preserveAspectRatio="none"/></g><g id="L_roof_night" style="display:none"><image href="assets/layers/roof_night.png" x="-270" y="-480" width="1620" height="2880" preserveAspectRatio="none"/></g><g id="L_sky_dawn" style="display:none"><image href="assets/layers/sky_dawn.png" x="-270" y="-480" width="1620" height="2880" preserveAspectRatio="none"/></g><g id="L_far_dawn" style="display:none"><image href="assets/layers/far_dawn.png" x="-270" y="-480" width="1620" height="2880" preserveAspectRatio="none"/></g><g id="L_mid_dawn" style="display:none"><image href="assets/layers/mid_dawn.png" x="-270" y="-480" width="1620" height="2880" preserveAspectRatio="none"/></g><g id="L_near_dawn" style="display:none"><image href="assets/layers/near_dawn.png" x="-270" y="-480" width="1620" height="2880" preserveAspectRatio="none"/></g><g id="L_roof_dawn" style="display:none"><image href="assets/layers/roof_dawn.png" x="-270" y="-480" width="1620" height="2880" preserveAspectRatio="none"/></g><g id="L_lane_lit" style="display:none"><image href="assets/layers/lane_lit.png" x="-270" y="-480" width="1620" height="2880" preserveAspectRatio="none"/></g><g id="L_lane_dark" style="display:none"><image href="assets/layers/lane_dark.png" x="-270" y="-480" width="1620" height="2880" preserveAspectRatio="none"/></g><g id="L_lane_night" style="display:none"><image href="assets/layers/lane_night.png" x="-270" y="-480" width="1620" height="2880" preserveAspectRatio="none"/></g><g id="L_lane_blur" style="display:none"><image href="assets/layers/lane_blur.png" x="-270" y="-480" width="1620" height="2880" preserveAspectRatio="none"/></g><g id="L_topdown" style="display:none"><image href="assets/layers/topdown.png" x="-270" y="-2400" width="1620" height="4800" preserveAspectRatio="none"/></g><g id="L_gap" style="display:none"><image href="assets/layers/gap.png" x="-270" y="-480" width="1620" height="2880" preserveAspectRatio="none"/></g><g id="L_wall" style="display:none"><image href="assets/layers/wall.png" x="-270" y="-2400" width="1620" height="4800" preserveAspectRatio="none"/></g><g id="L_interior" style="display:none"><image href="assets/layers/interior.png" x="-270" y="-480" width="1620" height="2880" preserveAspectRatio="none"/></g><g id="L_bokeh" style="display:none"><image href="assets/layers/bokeh.png" x="-270" y="-480" width="1620" height="2880" preserveAspectRatio="none"/></g><g id="L_market_far" style="display:none"><image href="assets/layers/market_far.png" x="-270" y="-480" width="1620" height="2880" preserveAspectRatio="none"/></g><g id="L_stalls" style="display:none"><image href="assets/layers/stalls.png" x="-270" y="-480" width="1620" height="2880" preserveAspectRatio="none"/><image href="assets/layers/stalls.png" x="1350" y="-480" width="1620" height="2880" preserveAspectRatio="none"/></g><g id="L_posts" style="display:none"><image href="assets/layers/posts.png" x="-270" y="-480" width="1620" height="2880" preserveAspectRatio="none"/><image href="assets/layers/posts.png" x="1350" y="-480" width="1620" height="2880" preserveAspectRatio="none"/></g></g></svg>
+        <canvas id="px" width="135" height="240"></canvas>
+        <svg id="over" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </div>
+    <script src="assets/z3.js"></script>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const render = __stage.makeStage(), END = __stage.END;
+      const tl = gsap.timeline({ paused: true });
+      // seek() suppresses callbacks, so the frame is drawn from a setter GSAP writes
+      const clock = { _t: 0, get t() { return this._t; }, set t(v) { this._t = v; render(v); } };
+      tl.fromTo(clock, { t: 0 }, { t: END, duration: END, ease: 'none' }, 0);
+      window.__timelines['main'] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,29 @@
+.sc/
+runs/
+bin/
+gateway/var/
+gateway/.env
+gateway/.venv/
+**/node_modules/
+**/__pycache__/
+**/out/*.mp4
+channels/*/content/*/out/
+*.part
+gateway/extensions/*.xpi
+# render media stays on disk, never in git (the UI serves final/ from disk)
+channels/**/*.mp4
+channels/**/*.mp3
+channels/**/*.wav
+channels/*/content/*/b/
+channels/*/content/*/build/
+channels/*/content/*/clips/
+channels/*/brand/*-raw.*
+.claude/skills/carousel/carousel/output/*/
+.claude/skills/carousel/carousel/.env
+channels/**/frames/
+channels/*/content/*/edit/clips/
+channels/**/lib/motion.js
+deploy/demo/sc
+
+# Python bytecode anywhere
+*.pyc

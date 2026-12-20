@@ -1,0 +1,11 @@
+import { shot1 } from './s1.js';
+import { shot2 } from './s2.js';
+import { shot3 } from './s3.js';
+import { shot4 } from './s4.js';
+import { shot5 } from './s5.js';
+import { shot6 } from './s6.js';
+import { shot7 } from './s7.js';
+import { shot8 } from './s8.js';
+import { shot9 } from './s9.js';
+export const SHOTS = [shot1, shot2, shot3, shot4, shot5, shot6, shot7, shot8, shot9];
+export const DURATION = 64;

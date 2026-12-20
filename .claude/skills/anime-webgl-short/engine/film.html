@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sky Whale</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:auto}</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+import { makeFilm } from './src/main.js';
+import './src/sheet.js';
+let film;
+try { film = makeFilm(document.getElementById('c')); } catch (e) { window.filmError = String(e.stack || e); console.error(e.stack || e); throw e; }
+window.film = film;
+film.ready = true;
+</script>
+</body>
+</html>

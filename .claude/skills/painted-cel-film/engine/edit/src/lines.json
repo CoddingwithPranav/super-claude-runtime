@@ -1,0 +1,44 @@
+[
+ {
+  "t": 0.5,
+  "who": "dev",
+  "text": "Don't open the door.",
+  "d": 1.39
+ },
+ {
+  "t": 2.4,
+  "who": "dev",
+  "text": "No matter who knocks.",
+  "d": 1.44
+ },
+ {
+  "t": 14.0,
+  "who": "dev",
+  "text": "The night the lights went out, the whole city went quiet.",
+  "d": 3.31
+ },
+ {
+  "t": 58.0,
+  "who": "dev",
+  "text": "I made it to the roof. I bolted the door.",
+  "d": 2.77
+ },
+ {
+  "t": 68.6,
+  "who": "priya",
+  "text": "Dev... please. It's me.",
+  "d": 2.04
+ },
+ {
+  "t": 74.0,
+  "who": "dev",
+  "text": "She always let me win.",
+  "d": 1.65
+ },
+ {
+  "t": 88.2,
+  "who": "dev",
+  "text": "By morning, the door was open.",
+  "d": 2.4
+ }
+]
